@@ -677,7 +677,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   <div class="ctitle"><h2 class="px">ПАКИ</h2></div>
   <div class="packs"><div class="pack pack-shop std"><div class="pk px">ОБЫЧНЫЙ ПАК</div><div class="booster-preview" role="img" aria-label="Обычная упаковка футбольных карт"><div class="booster-brand">КАРТОЧНЫЙ<br>ФУТБОЛ</div><span class="booster-tier">5 КАРТ</span></div><div>5 карт</div><button data-pack="std">100 <svg class="ui-icon icon-coin" viewBox="0 0 48 48" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g ><circle cx="24" cy="24" r="19" fill="#eff2f5" stroke="#eff2f5" stroke-width="2"/><circle cx="24" cy="24" r="15" fill="#202a38" stroke="#f25b5e" stroke-width="1.6"/><g transform="translate(24 24) scale(0.8333333333333334)"><circle cx="0" cy="0" r="12" fill="#eff2f5" stroke="#eff2f5" stroke-width="1.8"/><path d="M0 -4L4 -1 2.5 4 -2.5 4 -4 -1Z" fill="#202a38" stroke="#202a38" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -4V-12M4 -1L10 -5M2.5 4L7 10M-2.5 4L-7 10M-4 -1L-10 -5" fill="none" stroke="#202a38" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></button></div>
   <div class="pack pack-shop gold"><div class="pk px">ЗОЛОТОЙ ПАК</div><div class="booster-preview" role="img" aria-label="Золотая упаковка футбольных карт"><div class="booster-brand">КАРТОЧНЫЙ<br>ФУТБОЛ</div><span class="booster-tier">5 КАРТ</span></div><div>5 карт, минимум 1 золото или легенда</div><button data-pack="gold">250 <svg class="ui-icon icon-coin" viewBox="0 0 48 48" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g ><circle cx="24" cy="24" r="19" fill="#eff2f5" stroke="#eff2f5" stroke-width="2"/><circle cx="24" cy="24" r="15" fill="#202a38" stroke="#f25b5e" stroke-width="1.6"/><g transform="translate(24 24) scale(0.8333333333333334)"><circle cx="0" cy="0" r="12" fill="#eff2f5" stroke="#eff2f5" stroke-width="1.8"/><path d="M0 -4L4 -1 2.5 4 -2.5 4 -4 -1Z" fill="#202a38" stroke="#202a38" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -4V-12M4 -1L10 -5M2.5 4L7 10M-2.5 4L-7 10M-4 -1L-10 -5" fill="none" stroke="#202a38" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></button></div></div>
-  <div class="mini">Дубликаты превращаются в монеты. За матч: победа +60, ничья +25, поражение +15. В товарищеском матче награда больше.</div>
+  <div class="mini">В паках могут выпасть футболисты, тактические карты и тренеры. Дубликаты превращаются в монеты. За матч: победа +60, ничья +25, поражение +15. В товарищеском матче награда больше.</div>
 </div>
 <div id="online" class="view" hidden>
   <div class="vbar"><button class="hexbtn" id="oBack" aria-label="Назад"><svg class="ui-icon icon-back" viewBox="0 0 48 48" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g ><path d="M21 7L5 24l16 17v-8h14l8-9-8-9H21Z" fill="#eff2f5" stroke="#eff2f5" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 18l-7 6 7 6" fill="none" stroke="#202a38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg></button></div>
@@ -914,6 +914,12 @@ const DB=(()=>{
 })();
 const BYN=Object.create(null);DB.forEach(c=>BYN[c.n]=c);
 const TACTICS=DB.filter(c=>c.special);
+// Coaches are pack rewards, not footballers or playable hand cards.
+const COACH_REWARDS=COACH.map(co=>({id:'coach-'+co.k,k:co.k,n:co.f+' '+co.n,r:88,coach:true}));
+const PACK_POOL=DB.concat(COACH_REWARDS);
+function rewardOwned(c){return c.coach?!!S.coaches[c.k]:!!S.owned[c.n]}
+function rewardCard(c){return c.coach?coachEl(COACH.find(co=>co.k===c.k),0):el(c)}
+function rewardLabel(c){return (c.coach?'Тренер · ':c.special?'Тактика · ':'')+RN[rar(c)]}
 const teamAccept=(c,t)=>!!c&&(c.special||c.t===t);
 const rowText=c=>c.x==='recall'?'Цель: свой футболист':c.x==='boost'?'Цель: любой свой ряд':ROWN[c.row];
 function abilityText(c){return c.x==='bond'?AB.bond.d+' Партнёр: '+DB.find(d=>d.id===c.pair).n+'.':c.x?AB[c.x].d:'Обычная карта.'}
@@ -1034,19 +1040,22 @@ function validTeam(t){return Number.isInteger(t)&&t>=0&&t<TEAMS.length}
 function validCoach(k){return COACH.some(x=>x.k===k)}
 function escaped(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 function normalizeState(raw){
-  const o=isRecord(raw)?raw:{},owned=Object.create(null),decks=[];
+  const o=isRecord(raw)?raw:{},owned=Object.create(null),coaches=Object.create(null),decks=[];
+  // Preserve all previously available cards on upgrades; new collections unlock rewards from packs.
+  const legacy=isRecord(raw)&&!isRecord(o.coaches);
+  for(const co of COACH)if(legacy||co.k==='tac'||(isRecord(o.coaches)&&o.coaches[co.k]))coaches[co.k]=1;
   if(isRecord(o.owned))for(const c of DB)if(o.owned[c.n]===true||typeof o.owned[c.n]==='number'&&o.owned[c.n]>0)owned[c.n]=1;
-  for(const c of TACTICS)owned[c.n]=1;
+  if(legacy)for(const c of TACTICS)owned[c.n]=1;
   const st=starterCards();let have=DB.filter(c=>c.t===0&&owned[c.n]).length;for(const c of st){if(have>=30)break;if(!owned[c.n]){owned[c.n]=1;have++}}
   const list=Array.isArray(o.decks)?o.decks.slice(0,4):[];
   list.forEach((v,i)=>{if(!isRecord(v))return;const team=validTeam(v.team)?v.team:0;
     const source=Array.isArray(v.cards)?v.cards:[],cards=[...new Set(source.filter(n=>typeof n==='string'&&BYN[n]&&teamAccept(BYN[n],team)&&owned[n]))].slice(0,30);
     // Only top up formerly playable decks, using existing owned cards. Never remove owned cards or heroes.
     if(source.length>=20&&cards.length<MIN_DECK)for(const card of DB.filter(c=>c.t===team&&owned[c.n]&&c.x!=='hero').sort((a,b)=>a.r-b.r)){if(!cards.includes(card.n))cards.push(card.n);if(cards.length>=MIN_DECK)break}
-    decks.push({name:deckName(v.name,i),team,coach:validCoach(v.coach)?v.coach:'tac',cards});
+    decks.push({name:deckName(v.name,i),team,coach:validCoach(v.coach)&&coaches[v.coach]?v.coach:'tac',cards});
   });
-  if(!decks.length)decks.push({name:'Колода 1',team:0,coach:'tac',cards:[...st.slice(0,28),...TACTICS].map(c=>c.n)});
-  return {logo:logoId(o.logo),coins:safeNumber(o.coins,300),owned,rating:safeNumber(o.rating,935),streak:safeNumber(o.streak,0),sel:Math.min(decks.length-1,safeNumber(o.sel,0)),decks};
+  if(!decks.length)decks.push({name:'Колода 1',team:0,coach:'tac',cards:[...st.slice(0,30-TACTICS.filter(c=>owned[c.n]).length),...TACTICS.filter(c=>owned[c.n])].map(c=>c.n)});
+  return {logo:logoId(o.logo),coins:safeNumber(o.coins,300),owned,coaches,rating:safeNumber(o.rating,935),streak:safeNumber(o.streak,0),sel:Math.min(decks.length-1,safeNumber(o.sel,0)),decks};
 }
 function load(){let o;try{o=JSON.parse(localStorage.getItem('fd3'))}catch(e){o=null}S=normalizeState(o);save()}
 function deckCards(d){return d&&Array.isArray(d.cards)?[...new Set(d.cards)].map(n=>BYN[n]).filter(c=>c&&S.owned[c.n]&&teamAccept(c,d.team)).slice(0,30):[]}
@@ -1100,14 +1109,15 @@ function drawDedit(){
   $('deName').value=d.name;
   optsRow('deTeams',TEAMS,d.team,i=>{if(d.team!==i){d.team=i;d.cards=d.cards.filter(n=>BYN[n]?.special);save();drawDedit()}});
   $('deTeamD').textContent='Победитель раунда добирает 1 карту из своей колоды.'+(TEAMS[d.team].d?' Командное умение: '+TEAMS[d.team].d+'.':'');
-  optsRow('deCoach',COACH,d.coach,k=>{d.coach=k;save();drawDedit()});
+  optsRow('deCoach',COACH,d.coach,k=>{if(!S.coaches[k]){notifyGame('Тренер ещё не открыт. Его можно получить из пака.');return}d.coach=k;save();drawDedit()});
+  [...$('deCoach').children].forEach((b,i)=>{if(!S.coaches[COACH[i].k]){b.innerHTML+= ' '+uiIcon('lock');b.title='Можно получить из пака'}});
   $('deCoachD').textContent=COACH.find(x=>x.k===d.coach).d+' Один раз за матч, вместо хода.';
   const own=DB.filter(c=>teamAccept(c,d.team)&&S.owned[c.n]);
   d.cards=d.cards.filter(n=>BYN[n]&&teamAccept(BYN[n],d.team)&&S.owned[n]);
   $('deCnt').innerHTML='Карт: '+d.cards.length+' / 30 (мин. 23) · '+uiIcon('hero')+' '+heroCount(deckCards(d))+'/2';
-  const missing=TACTICS.filter(c=>!d.cards.includes(c.n)),replaceCount=Math.max(0,d.cards.length+missing.length-30);
+  const missing=TACTICS.filter(c=>S.owned[c.n]&&!d.cards.includes(c.n)),replaceCount=Math.max(0,d.cards.length+missing.length-30);
   $('deTactics').disabled=!missing.length;
-  $('deTactics').textContent=!missing.length?'Тактики в колоде':replaceCount?'Добавить тактики (замена '+replaceCount+' обычн.)':'+ Тактики ('+missing.length+')';
+  $('deTactics').textContent=!missing.length?(TACTICS.every(c=>d.cards.includes(c.n))?'Тактики в колоде':'Тактики из паков'):replaceCount?'Добавить тактики (замена '+replaceCount+' обычн.)':'+ Тактики ('+missing.length+')';
 
   const sel=new Set(d.cards),g=$('deGrid');g.innerHTML='';
   const th=document.createElement('div');th.className='gh';th.innerHTML='<span>Тактические карты</span><span>'+d.cards.filter(n=>BYN[n].special).length+'/2</span>';g.appendChild(th);
@@ -1130,13 +1140,20 @@ function drawDedit(){
 }
 /* ---------- album ---------- */
 function drawAlbum(){
-  $('aCnt').textContent=DB.filter(c=>S.owned[c.n]).length+' / '+DB.length;
+  $('aCnt').textContent=PACK_POOL.filter(rewardOwned).length+' / '+PACK_POOL.length;
   const tt=$('aTeams');tt.innerHTML='';
   TEAMS.forEach((t,i)=>{
     const all=DB.filter(c=>c.t===i),o=all.filter(c=>S.owned[c.n]).length;
     const b=document.createElement('button');    b.className=(ALT===i?'on ':'')+'T'+i;b.textContent=t.n+' '+o+'/'+all.length;b.onclick=()=>{ALT=i;drawAlbum()};tt.appendChild(b);
   });
   const g=$('grid');g.innerHTML='';
+  const coaches=COACH_REWARDS.filter(c=>c.n.toLowerCase().includes(CQ.q)&&(!CQ.own||rewardOwned(c)));
+  if(coaches.length||(!CQ.q&&!CQ.own)){
+    const h=document.createElement('div');h.className='gh';h.innerHTML='<span>Тренеры</span><span>'+uiIcon('cards')+' '+COACH_REWARDS.filter(rewardOwned).length+' / '+COACH_REWARDS.length+'</span>';g.appendChild(h);
+    const w=document.createElement('div');w.className='gw';
+    coaches.forEach(c=>{const d=rewardCard(c);if(!rewardOwned(c)){d.classList.add('locked');d.insertAdjacentHTML('beforeend','<div class="lk">'+uiIcon('lock')+'</div>')}
+      d.onclick=()=>{$('aCardInfo').textContent=c.n+' · '+COACH.find(co=>co.k===c.k).d;notifyGame($('aCardInfo').textContent)};w.appendChild(d)});g.appendChild(w);
+  }
   [['SP','Тактические карты'],['FW','Нападающие'],['MF','Полузащитники'],['DF','Защитники'],['GK','Вратари']].forEach(([p,t])=>{
     const all=DB.filter(c=>c.pos===p&&teamAccept(c,ALT)).sort((a,b)=>b.r-a.r),o=all.filter(c=>S.owned[c.n]).length;
     const l=all.filter(c=>c.n.toLowerCase().includes(CQ.q)&&(!CQ.own||S.owned[c.n]));
@@ -1526,8 +1543,8 @@ function openPack(k){
   const t=[0,0,0,0,0].map(()=>roll(p.w));
   if(p.min&&!t.some(x=>x>=p.min))t[0]=Math.random()<.2?3:2;
   const cards=t.map(x=>{
-    const l=DB.filter(c=>!c.special&&rar(c)===x),c=l[Math.random()*l.length|0],dup=!!S.owned[c.n];
-    if(dup)S.coins+=DUP[rar(c)];else S.owned[c.n]=1;
+    const l=PACK_POOL.filter(c=>rar(c)===x),c=l[Math.random()*l.length|0],dup=rewardOwned(c);
+    if(dup)S.coins+=DUP[rar(c)];else if(c.coach)S.coaches[c.k]=1;else S.owned[c.n]=1;
     return{c,dup};
   }).sort((a,b)=>rar(a.c)-rar(b.c)||a.c.r-b.c.r);
   save();
@@ -1569,7 +1586,7 @@ function showSummary(){
   if(!PK||PK.state==='sum')return;PK.timers.forEach(clearTimeout);PK.timers=[];PK.state='sum';$('stack').hidden=true;$('skip').hidden=true;$('pack').hidden=true;$('hint').hidden=true;
   const sm=$('summary');sm.hidden=false;sm.innerHTML='<div class="gw"></div>';
   PK.cards.forEach(({c,dup})=>{
-    const w=document.createElement('div');w.className='cell';w.appendChild(el(c));
+    const w=document.createElement('div');w.className='cell';w.appendChild(rewardCard(c));
     const t=document.createElement('div');t.innerHTML=dup?'дубль +'+DUP[rar(c)]+' '+uiIcon('coin'):'НОВЫЙ!';w.appendChild(t);sm.firstChild.appendChild(w);
   });
   const b=document.createElement('button');b.textContent='Забрать';
@@ -1715,7 +1732,7 @@ $('deName').oninput=e=>{if(S.decks[EDI]){S.decks[EDI].name=deckName(e.target.val
 $('deAuto').onclick=()=>{const d=S.decks[EDI];d.cards=fillDeck(DB.filter(c=>teamAccept(c,d.team)&&S.owned[c.n]).sort((a,b)=>b.r-a.r)).map(c=>c.n);save();drawDedit()};
 $('deTactics').onclick=()=>{
   const d=S.decks[EDI];if(!d)return;
-  const missing=TACTICS.filter(c=>!d.cards.includes(c.n)),n=Math.max(0,d.cards.length+missing.length-30);
+  const missing=TACTICS.filter(c=>S.owned[c.n]&&!d.cards.includes(c.n)),n=Math.max(0,d.cards.length+missing.length-30);
   const remove=deckCards(d).filter(c=>!c.special&&!c.x).sort((a,b)=>a.p-b.p||a.r-b.r).slice(0,n);
   if(remove.length<n){notifyGame('Освободите место в колоде вручную.');return}
   d.cards=d.cards.filter(x=>!remove.some(c=>c.n===x)).concat(missing.map(c=>c.n));save();drawDedit();notifyGame('Тактические карты добавлены. Коллекция сохранена.');
@@ -1739,10 +1756,10 @@ $('stack').onclick=()=>{
     const{c,dup}=PK.cards[PK.i],r=rar(c);
     sc.classList.add('flipout');
     packDelay(()=>{
-      sc.innerHTML='';sc.appendChild(el(c));sc.classList.remove('flipout');sc.classList.add('flipin');
+      sc.innerHTML='';sc.appendChild(rewardCard(c));sc.classList.remove('flipout');sc.classList.add('flipin');
       if(r>=2){flash(r===3?'#7df9ff':'#ffd34d');if(r===3){$('packv').classList.add('shake');setTimeout(()=>$('packv').classList.remove('shake'),500)}}
       const tg=document.createElement('div');tg.className='tag';
-      tg.innerHTML=RN[r]+' · '+(dup?'дубль +'+DUP[r]+' '+uiIcon('coin'):'НОВЫЙ!');st.appendChild(tg);
+      tg.innerHTML=rewardLabel(c)+' · '+(dup?'дубль +'+DUP[r]+' '+uiIcon('coin'):'НОВЫЙ!');st.appendChild(tg);
       st.querySelector('.stag').textContent=(PK.i+1)+' / '+PK.cards.length+' · нажмите, чтобы продолжить';
       PK.state='front';
     },180,'flip');

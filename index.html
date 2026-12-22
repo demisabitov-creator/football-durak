@@ -471,6 +471,32 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .player-card.locked{filter:grayscale(.8) brightness(.53)}.player-card.sel{filter:drop-shadow(0 0 .5em #ffd34d) drop-shadow(0 0 .9em #ffd34d)}
 #coachAction{flex:none;margin:2px 8px;padding:5px 8px;font-size:12px;min-height:28px;line-height:1.2;color:#fff4bb;border-color:#e6bc50;background:#271c14e8}
 #coachAction:disabled{opacity:.52} .ability-note{padding:7px 10px;margin:4px 0;color:#ffe9b7;font-size:12px;line-height:1.35;border:1px solid #e6bc5050;border-radius:8px;background:#1a1419} .agent-card .hxs .hx:last-child{background:#56278a;border-color:#d6b3ff}
+/* Responsive mulligan: keep the complete description in the normal flow. */
+#mull{max-width:520px;gap:10px;padding:12px 14px max(16px,env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#mull>*{flex-shrink:0}
+#mull .mab{height:auto;min-height:0;max-width:100%;line-height:1.45;overflow-wrap:anywhere;white-space:normal;padding:0 0 4px}
+#mull .dbtns{flex:none;gap:10px;margin-top:2px;align-items:stretch}
+#mull .dbtns button{min-width:0;min-height:46px;padding:10px 18px;font-size:clamp(12px,3.8vw,15px);white-space:nowrap}
+#mull #mHint{height:auto;min-height:0;overflow-wrap:anywhere}
+@media(max-height:760px){
+  #mull{gap:7px;padding-top:8px}
+  #mull .mt{font-size:22px;margin-top:0}
+  #mull .mtm{font-size:18px;padding:3px 12px}
+  #mull .mbig{zoom:1.35;margin:5px 0 0}
+  #mull .marr{gap:24px}
+  #mull .marr .hexbtn{min-height:40px}
+  #mull .mab b{font-size:18px}
+}
+@media(max-height:620px){
+  #mull .mbig{zoom:1.1;margin:2px 0 0}
+  #mull .mt{font-size:20px}
+  #mull .mini{line-height:1.35}
+}
+@media(max-width:350px){
+  #mull{padding-left:10px;padding-right:10px}
+  #mull .dbtns{gap:6px}
+  #mull .dbtns button{padding-left:12px;padding-right:12px}
+}
 </style>
 </head>
 <body>

@@ -576,6 +576,25 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .player-card.mini .card-footer .nm2.sm b{font-size:1.12em}
 .player-card.mini .card-footer .nm2.xs b{font-size:.97em}
 .player-card.mini .card-footer .det{display:none!important}
+/* Universal tactical cards. Illustration and labels stay inside the existing card grid. */
+.tactic-card{--tc:#e7bb55;--f1:#fff2b0;--f2:#a56921;--b1:#51341b;--b2:#0b1528;--acc:#ffe49a;--lt:#ffd06b99;--badge-hi:#fff0a5;--badge-low:#e2a53c;--badge-ink:#3b250e;filter:drop-shadow(0 0 .35em #ffd36d88)}
+.tactic-card.tactic-recall{--tc:#5eddfa;--f1:#d3fbff;--f2:#3885ad;--b1:#153c67;--b2:#071425;--acc:#a3edff;--lt:#85e6ffa0;--badge-hi:#c5f6ff;--badge-low:#69b9d8;--badge-ink:#123b51;filter:drop-shadow(0 0 .35em #6bdbff88)}
+.tactic-card .tactic-art{background:radial-gradient(circle at 50% 35%,var(--lt),#10131c 75%)}
+.tactic-card .pimg img{object-position:center center}
+.tactic-card .shade{display:block;background:linear-gradient(180deg,#07101c5a,transparent 28%,transparent 57%,#080d19c7 78%,#080d19 100%)}
+.tactic-card .tactic-mark{position:absolute;z-index:4;top:.65em;left:.65em;min-width:2.5em;height:2.5em;padding:0 .14em;display:flex;align-items:center;justify-content:center;border:.12em solid var(--lt);border-radius:.32em;background:#081222eb;color:var(--acc);font-weight:900;font-size:1.28em;text-shadow:0 0 .45em var(--acc)}
+.tactic-card .tactic-tag{position:absolute;z-index:4;right:.7em;top:.9em;padding:.35em .4em;color:var(--badge-ink);background:var(--badge-hi);font:800 .78em/1 Rubik,sans-serif;letter-spacing:.03em;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
+.tactic-card .card-footer{padding:.32em .12em .25em;gap:.3em}
+.tactic-card .card-footer .tactic-name b{white-space:normal;overflow-wrap:normal;font-size:1em;line-height:1.13;text-transform:uppercase;text-overflow:clip}
+.tactic-card .rarity-badge{width:7.7em;height:1.25em}
+.tactic-card .rarity-label{font-size:.52em;letter-spacing:.02em}
+.tactic-card.mini .card-footer .tactic-name b{font-size:.92em;white-space:normal}
+.tactic-card.mini .tactic-tag{display:none}
+.tactic-card.mini .tactic-mark{font-size:1.15em}
+.lane-boost{position:absolute;right:4px;top:3px;z-index:4;display:flex;align-items:center;justify-content:center;min-width:24px;padding:3px 6px;background:#1a2134;border:1px solid #ffd36d;color:#ffe4a0;border-radius:4px;font:700 14px/1 Rubik,sans-serif;pointer-events:none}
+#pitch .lane.boosted{background:radial-gradient(ellipse at center,#ffe36b24,transparent 80%)}
+#pitch .lane.ok{background:radial-gradient(ellipse at center,#ffe46755,transparent 76%)}
+.recall-target{cursor:pointer;outline:2px solid #b9f4ff;outline-offset:1px;filter:drop-shadow(0 0 7px #6ceaff)!important;z-index:5}
 </style>
 </head>
 <body>
@@ -597,7 +616,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   <input class="tin" id="deName" maxlength="14" aria-label="Название колоды">
   <div class="mini px">Команда</div><div class="opts" id="deTeams"></div><div class="mini" id="deTeamD"></div>
   <div class="mini px">Тренер</div><div class="opts" id="deCoach"></div><div class="mini" id="deCoachD"></div>
-  <div class="dbtns"><button class="ghost" id="deAuto">Авто</button><button class="ghost" id="deDel">Удалить</button></div>
+  <div class="dbtns"><button class="ghost" id="deAuto">Авто</button><button class="ghost" id="deTactics">+ Тактики</button><button class="ghost" id="deDel">Удалить</button></div>
   <div id="deCardInfo" class="ability-note" aria-live="polite">Нажмите на карту, чтобы добавить или убрать её и увидеть способность.</div><div id="deGrid"></div>
 </div>
 <div id="album" class="view" hidden>
@@ -677,6 +696,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 <script src="player-art/players-2.js"></script>
 <script src="player-art/players-3.js"></script>
 <script src="player-art/players-4.js"></script>
+<script src="player-art/tactics.js"></script>
 <script>
 const tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();tg.setHeaderColor('#12070a');tg.setBackgroundColor('#12070a');tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}}
@@ -691,8 +711,10 @@ const COACH=[{k:'tac',n:'Риччи',f:'Маттео',i:'🧠',short:'Добра
 const AB={cap:{i:'👑',n:'Капитан',d:'Удваивает силу обычных карт своего ряда. Только один капитан в ряду.'},
 bond:{i:'🔗',n:'Связка',d:'Две карты конкретной пары удваивают свою силу, если сыграны в одном ряду.'},
 hero:{i:'⭐',n:'Герой',d:'Не подвержен способностям и усилениям других карт.'},
-agent:{i:'🕵️',n:'Агент',d:'Играется в ряд соперника, добавляя ему свою силу. Вы добираете до 2 карт из колоды.'}};
-const MIN_DECK=23,MAX_HERO=2,RULES_VERSION=3;
+agent:{i:'🕵️',n:'Агент',d:'Играется в ряд соперника, добавляя ему свою силу. Вы добираете до 2 карт из колоды.'},
+boost:{i:'×2',n:'Двенадцатый игрок',d:'Удваивает силу всех футболистов выбранного своего ряда до конца раунда. Герои не усиливаются; эффект капитана не складывается. Не занимает место в ряду.'},
+recall:{i:'↪',n:'Тактическая замена',d:'Верните выбранного своего футболиста с поля в руку. Можно разыграть его снова. Герои и чужие агенты недоступны. Не занимает место в ряду.'}};
+const MIN_DECK=23,MAX_HERO=2,RULES_VERSION=4;
 const CAP_IDS=new Set(['p073','p097','p065','p095','p063','p087','p114']);
 const AGENT_IDS=new Set(['p076','p103','p112','p071','p104','p110','p066','p096']);
 const BOND_PAIRS=[['p064','p082'],['p085','p091'],['p109','p118'],['p062','p080'],['p089','p098'],['p107','p122'],['p060','p081'],['p108','p117']];
@@ -834,14 +856,20 @@ const DB=(()=>{
     const id='p'+String(i+1).padStart(3,'0');
     const x=o.r>=90?'hero':CAP_IDS.has(id)?'cap':AGENT_IDS.has(id)?'agent':BOND_IDS.has(id)?'bond':null;
     return{id,pair:BOND_IDS.get(id)||null,n:o.n,pos:o.pos,r:o.r,p:Math.max(1,Math.round((o.r-68)/2.2)),x,f:o.f,k:KITS[o.k][0],s:KITS[o.k][1],h:HAIR[o.h],sk:SKIN[o.sk],t:i%3,row:o.pos==='FW'?'atk':o.pos==='MF'?'any':'def'};
-  }).filter(c=>!BAD.has(c.id));
+  }).filter(c=>!BAD.has(c.id)).concat([
+    {id:'s001',n:'Двенадцатый игрок',pos:'SP',r:88,p:0,x:'boost',t:-1,row:'any',special:true,caption:'Усиление ряда',mark:'×2'},
+    {id:'s002',n:'Тактическая замена',pos:'SP',r:88,p:0,x:'recall',t:-1,row:'any',special:true,caption:'Возврат в руку',mark:'↪'}
+  ]);
 })();
 const BYN=Object.create(null);DB.forEach(c=>BYN[c.n]=c);
+const TACTICS=DB.filter(c=>c.special);
+const teamAccept=(c,t)=>!!c&&(c.special||c.t===t);
+const rowText=c=>c.x==='recall'?'Цель: свой футболист':c.x==='boost'?'Цель: любой свой ряд':ROWN[c.row];
 function abilityText(c){return c.x==='bond'?AB.bond.d+' Партнёр: '+DB.find(d=>d.id===c.pair).n+'.':c.x?AB[c.x].d:'Обычная карта.'}
 const heroCount=cards=>cards.filter(c=>c.x==='hero').length;
-function validDeck(cards){return Array.isArray(cards)&&cards.length>=MIN_DECK&&cards.length<=30&&heroCount(cards)<=MAX_HERO}
+function validDeck(cards){return Array.isArray(cards)&&cards.length>=MIN_DECK&&cards.length<=30&&new Set(cards.map(c=>c.n)).size===cards.length&&heroCount(cards)<=MAX_HERO}
 function deckIssue(cards){return cards.length<MIN_DECK?'нужно 23–30 карт':heroCount(cards)>MAX_HERO?'максимум 2 героя':''}
-function fillDeck(pool){let heroes=0;return pool.filter(c=>c.x!=='hero'||++heroes<=MAX_HERO).slice(0,30)}
+function fillDeck(pool){let heroes=0;const tac=pool.filter(c=>c.special),normal=pool.filter(c=>!c.special&&(c.x!=='hero'||++heroes<=MAX_HERO));return [...tac,...normal].slice(0,30)}
 function hx(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return parseInt(h,16)}
 function sh(h,p){const n=hx(h),f=v=>Math.max(0,Math.min(255,Math.round(p<0?v*(1+p):v+(255-v)*p)));return '#'+((1<<24)+(f(n>>16)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1)}
 let gid=0;
@@ -889,7 +917,7 @@ function coachArt(co){
   const sk=SKIN[h%3],hr=HAIR[(h>>>3)%7],tie=['#d4202c','#2f7fd1','#ffd34d','#7b4fd0'][h%4];
   return `<svg viewBox="0 0 64 64"><path d="M4 64C6 52 16 46 26 44H38C48 46 58 52 60 64Z" fill="#14161f"/><path d="M26 44L32 56L38 44Z" fill="#f4f4f8"/><path d="M30.5 47h3l1 9-2.5 3-2.5-3z" fill="${tie}"/><rect x="27" y="34" width="10" height="11" rx="4" fill="${sh(sk,-.2)}"/><ellipse cx="32" cy="25" rx="11.5" ry="13.5" fill="${sk}"/><path d="M20.5 22C20 12 26 8.5 32 8.5S44 12 43.5 22C42 17 38 15 32 15S22 17 20.5 22Z" fill="${hr}"/><path d="M25 22q2-1.4 4 0M35 22q2-1.4 4 0" stroke="${sh(hr,-.2)}" stroke-width="1.3" fill="none"/><circle cx="27.5" cy="25" r="1.3" fill="#222"/><circle cx="36.5" cy="25" r="1.3" fill="#222"/><path d="M27 32q5 4 10 0" stroke="#7a3a3a" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`;
 }
-const PL={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП'};
+const PL={GK:'ВР',DF:'ЗЩ',MF:'ПЗ',FW:'НП',SP:'ТК'};
 const SL={GK:['РЕФ','ОБЗ','ПАС','ВЫХ','ПОЗ','ФИЗ'],OUT:['СКР','УДР','ПАС','ДРИ','ЗАЩ','ФИЗ']};
 const SW={FW:[4,3,-4,1,-30,-3],MF:[-2,-6,3,1,-14,-2],DF:[-4,-24,-8,-12,5,4],GK:[0,-2,-12,-4,2,-1]};
 function flavor(c){
@@ -908,7 +936,15 @@ const RARITY_MARKS=[
  '<svg viewBox="0 0 16 16" focusable="false"><path d="M8 .7l2.1 4.7 5.2.6-3.8 3.5 1 5.2L8 12.1l-4.5 2.6 1-5.2L.7 6l5.2-.6z" fill="currentColor"/><path d="M8 2.8v9l3.1 1.5-1-4.4 3.1-2.8-4-.5Z" fill="#fff" opacity=".25"/></svg>',
  '<svg viewBox="0 0 16 16" focusable="false"><path d="M1 4l3.4 3L8 1l3.6 6L15 4l-1.6 9h-10zM3 14h10v1H3z" fill="currentColor"/><path d="M8 6l1.4 2.2L8 10.5l-1.4-2.3z" fill="#fff" opacity=".65"/></svg>'
 ];
+function tacticEl(c,mini){
+  const d=document.createElement('div');d.className='c player-card tactic-card '+(c.x==='boost'?'tactic-boost':'tactic-recall')+(mini?' mini':'');
+  d.dataset.playerId=c.id;d.title=abilityText(c);d.setAttribute('aria-label',c.n+', тактическая карта. '+abilityText(c));
+  d.innerHTML='<div class="fr"></div><div class="pimg tactic-art"></div><div class="shade"></div><div class="fr2"></div><div class="tactic-mark">'+c.mark+'</div><div class="tactic-tag">ТАКТИКА</div><div class="card-footer"><div class="nm2 tactic-name"><b>'+c.n+'</b></div><div class="rarity-badge det"><span class="rarity-label">'+c.caption+'</span></div></div>';
+  const src=portraitSrc(c);if(src){const im=new Image();im.alt='';im.decoding='async';im.draggable=false;im.onload=()=>d.classList.add('hasimg');im.onerror=()=>im.remove();d.querySelector('.pimg').appendChild(im);d.classList.add('hasimg');im.src=src}
+  return d;
+}
 function el(c,v,mini){
+  if(c.special)return tacticEl(c,mini);
   const d=document.createElement('div'),r=rar(c),lv=v===undefined?c.p:v;
   d.className='c player-card T'+c.t+' R'+r+(mini?' mini':'')+(c.x==='agent'?' agent-card':'');d.dataset.playerId=c.id;
   d.title=abilityText(c);d.setAttribute('aria-label',`${c.n}, ${PL[c.pos]}, рейтинг ${c.r}, сила ${lv}, ${RN[r]}`);
@@ -949,19 +985,20 @@ function escaped(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function normalizeState(raw){
   const o=isRecord(raw)?raw:{},owned=Object.create(null),decks=[];
   if(isRecord(o.owned))for(const c of DB)if(o.owned[c.n]===true||typeof o.owned[c.n]==='number'&&o.owned[c.n]>0)owned[c.n]=1;
+  for(const c of TACTICS)owned[c.n]=1;
   const st=starterCards();let have=DB.filter(c=>c.t===0&&owned[c.n]).length;for(const c of st){if(have>=30)break;if(!owned[c.n]){owned[c.n]=1;have++}}
   const list=Array.isArray(o.decks)?o.decks.slice(0,4):[];
   list.forEach((v,i)=>{if(!isRecord(v))return;const team=validTeam(v.team)?v.team:0;
-    const source=Array.isArray(v.cards)?v.cards:[],cards=[...new Set(source.filter(n=>typeof n==='string'&&BYN[n]&&BYN[n].t===team&&owned[n]))].slice(0,30);
+    const source=Array.isArray(v.cards)?v.cards:[],cards=[...new Set(source.filter(n=>typeof n==='string'&&BYN[n]&&teamAccept(BYN[n],team)&&owned[n]))].slice(0,30);
     // Only top up formerly playable decks, using existing owned cards. Never remove owned cards or heroes.
     if(source.length>=20&&cards.length<MIN_DECK)for(const card of DB.filter(c=>c.t===team&&owned[c.n]&&c.x!=='hero').sort((a,b)=>a.r-b.r)){if(!cards.includes(card.n))cards.push(card.n);if(cards.length>=MIN_DECK)break}
     decks.push({name:deckName(v.name,i),team,coach:validCoach(v.coach)?v.coach:'tac',cards});
   });
-  if(!decks.length)decks.push({name:'Колода 1',team:0,coach:'tac',cards:st.map(c=>c.n)});
+  if(!decks.length)decks.push({name:'Колода 1',team:0,coach:'tac',cards:[...st.slice(0,28),...TACTICS].map(c=>c.n)});
   return {logo:logoId(o.logo),coins:safeNumber(o.coins,300),owned,rating:safeNumber(o.rating,935),streak:safeNumber(o.streak,0),sel:Math.min(decks.length-1,safeNumber(o.sel,0)),decks};
 }
 function load(){let o;try{o=JSON.parse(localStorage.getItem('fd3'))}catch(e){o=null}S=normalizeState(o);save()}
-function deckCards(d){return d&&Array.isArray(d.cards)?[...new Set(d.cards)].map(n=>BYN[n]).filter(c=>c&&S.owned[c.n]&&c.t===d.team).slice(0,30):[]}
+function deckCards(d){return d&&Array.isArray(d.cards)?[...new Set(d.cards)].map(n=>BYN[n]).filter(c=>c&&S.owned[c.n]&&teamAccept(c,d.team)).slice(0,30):[]}
 
 const VIEWS=['home','decks','search','mull','app','shop','album','dedit','online'];
 function show(v){
@@ -988,7 +1025,7 @@ function drawDecks(){
     const r=document.createElement('div');r.className='deckrow'+(i===S.sel?' sel':'');
     r.appendChild(coachEl(co,d.team));
     const t=document.createElement('div');t.className='dinfo';
-    t.innerHTML='<div class="dname">'+escaped(d.name)+'</div><div>Команда: <b>'+TEAMS[d.team].n+'</b></div><div>Тренер: <b>'+co.f+' '+co.n+'</b></div><div class="'+(ok?'':'bad')+'">🃏 '+cs.length+' карт'+(ok?'':' · '+deckIssue(cs))+'</div>';
+    t.innerHTML='<div class="dname">'+escaped(d.name)+'</div><div>Команда: <b>'+TEAMS[d.team].n+'</b></div><div>Тренер: <b>'+co.f+' '+co.n+'</b></div><div class="'+(ok?'':'bad')+'">🃏 '+cs.length+' карт · тактика '+cs.filter(c=>c.special).length+'/2'+(ok?'':' · '+deckIssue(cs))+'</div>';
     r.appendChild(t);
     const e=document.createElement('button');e.className='ghost ed';e.textContent='✎';e.setAttribute('aria-label','Изменить колоду');
     e.onclick=ev=>{ev.stopPropagation();S.sel=i;EDI=i;save();show('dedit')};r.appendChild(e);
@@ -1009,26 +1046,35 @@ function optsRow(id,list,cur,fn,txt){
 function drawDedit(){
   const d=S.decks[EDI];if(!d)return show('decks');
   $('deName').value=d.name;
-  optsRow('deTeams',TEAMS,d.team,i=>{if(d.team!==i){d.team=i;d.cards=[];save();drawDedit()}});
+  optsRow('deTeams',TEAMS,d.team,i=>{if(d.team!==i){d.team=i;d.cards=d.cards.filter(n=>BYN[n]?.special);save();drawDedit()}});
   $('deTeamD').textContent='Победитель раунда добирает 1 карту из своей колоды.'+(TEAMS[d.team].d?' Командное умение: '+TEAMS[d.team].d+'.':'');
   optsRow('deCoach',COACH,d.coach,k=>{d.coach=k;save();drawDedit()});
   $('deCoachD').textContent=COACH.find(x=>x.k===d.coach).d+' Один раз за матч, вместо хода.';
-  const own=DB.filter(c=>c.t===d.team&&S.owned[c.n]);
-  d.cards=d.cards.filter(n=>BYN[n]&&BYN[n].t===d.team&&S.owned[n]);
+  const own=DB.filter(c=>teamAccept(c,d.team)&&S.owned[c.n]);
+  d.cards=d.cards.filter(n=>BYN[n]&&teamAccept(BYN[n],d.team)&&S.owned[n]);
   $('deCnt').textContent='Карт: '+d.cards.length+' / 30 (мин. 23) · ⭐ '+heroCount(deckCards(d))+'/2';
+  const missing=TACTICS.filter(c=>!d.cards.includes(c.n)),replaceCount=Math.max(0,d.cards.length+missing.length-30);
+  $('deTactics').disabled=!missing.length;
+  $('deTactics').textContent=!missing.length?'Тактики в колоде':replaceCount?'Добавить тактики (замена '+replaceCount+' обычн.)':'+ Тактики ('+missing.length+')';
+
   const sel=new Set(d.cards),g=$('deGrid');g.innerHTML='';
+  const th=document.createElement('div');th.className='gh';th.innerHTML='<span>Тактические карты</span><span>'+d.cards.filter(n=>BYN[n].special).length+'/2</span>';g.appendChild(th);
   const w=document.createElement('div');w.className='gw';
   sortH(own.slice()).forEach(c=>{
     const e=el(c);e.classList.add(sel.has(c.n)?'sel':'off');if(sel.has(c.n))e.classList.remove('sel'),e.classList.add('on');
     e.style.transform='';
     if(sel.has(c.n))e.style.filter='drop-shadow(0 0 4px #ffd34d) drop-shadow(0 0 9px #ffd34d)';
     e.onclick=()=>{
-      if(sel.has(c.n))d.cards=d.cards.filter(n=>n!==c.n);else if(d.cards.length<30){if(c.x==='hero'&&heroCount(deckCards(d))>=MAX_HERO){notifyGame('В колоде максимум 2 героя');return}d.cards.push(c.n)}
+      if(sel.has(c.n))d.cards=d.cards.filter(n=>n!==c.n);else if(d.cards.length<30){if(c.x==='hero'&&heroCount(deckCards(d))>=MAX_HERO){notifyGame('В колоде максимум 2 героя');return}d.cards.push(c.n)}else{notifyGame('Колода заполнена. Уберите одну карту, чтобы добавить другую.');return}
       save();drawDedit();$('deCardInfo').textContent=c.n+' · '+abilityText(c);
     };
     w.appendChild(e);
   });
-  g.appendChild(w);
+  const specialGrid=document.createElement('div');specialGrid.className='gw';
+  // Move the two tactical tiles into their own group, without changing click handlers.
+  [...w.children].filter(e=>e.dataset.playerId&&e.dataset.playerId.startsWith('s')).forEach(e=>specialGrid.appendChild(e));
+  g.appendChild(specialGrid);
+  const ph=document.createElement('div');ph.className='gh';ph.innerHTML='<span>Футболисты</span><span>🃏</span>';g.appendChild(ph);g.appendChild(w);
 }
 /* ---------- album ---------- */
 function drawAlbum(){
@@ -1039,8 +1085,8 @@ function drawAlbum(){
     const b=document.createElement('button');    b.className=(ALT===i?'on ':'')+'T'+i;b.textContent=t.n+' '+o+'/'+all.length;b.onclick=()=>{ALT=i;drawAlbum()};tt.appendChild(b);
   });
   const g=$('grid');g.innerHTML='';
-  [['FW','Нападающие'],['MF','Полузащитники'],['DF','Защитники'],['GK','Вратари']].forEach(([p,t])=>{
-    const all=DB.filter(c=>c.pos===p&&c.t===ALT).sort((a,b)=>b.r-a.r),o=all.filter(c=>S.owned[c.n]).length;
+  [['SP','Тактические карты'],['FW','Нападающие'],['MF','Полузащитники'],['DF','Защитники'],['GK','Вратари']].forEach(([p,t])=>{
+    const all=DB.filter(c=>c.pos===p&&teamAccept(c,ALT)).sort((a,b)=>b.r-a.r),o=all.filter(c=>S.owned[c.n]).length;
     const l=all.filter(c=>c.n.toLowerCase().includes(CQ.q)&&(!CQ.own||S.owned[c.n]));
     if(!l.length&&(CQ.q||CQ.own))return;
     const h=document.createElement('div');h.className='gh';h.innerHTML='<span>'+t+'</span><span>🃏 '+o+' / '+all.length+'</span>';g.appendChild(h);
@@ -1054,7 +1100,7 @@ function drawAlbum(){
   });
 }
 /* ---------- game core ---------- */
-function calc(F){
+function calc(F,boosts=G.rowBoost){
   const out={};
   for(const s of ['me','op']){
     out[s]={};let total=0;
@@ -1062,7 +1108,8 @@ function calc(F){
       const L=F[s][r],v=L.map(c=>c.p);
       if(G.coachBoost[s]===r)L.forEach((c,j)=>{if(!c.x)v[j]+=1});
       L.forEach((c,i)=>{if(c.x==='bond'&&L.some(d=>d.id===c.pair))v[i]*=2});
-      if(L.some(c=>c.x==='cap'))L.forEach((c,j)=>{if(!c.x)v[j]*=2});
+      if(boosts[s][r])L.forEach((c,j)=>{if(c.x!=='hero')v[j]*=2});
+      else if(L.some(c=>c.x==='cap'))L.forEach((c,j)=>{if(!c.x)v[j]*=2});
       out[s][r]=v;total+=tot(v);
     }
     out[s].tot=total;
@@ -1070,10 +1117,14 @@ function calc(F){
   return out;
 }
 const targetSide=(s,c)=>c.x==='agent'?otherS(s):s;
+const recallable=(s,c)=>!!c&&!c.special&&c.x!=='hero'&&c.x!=='agent'&&(!c.playedBy||c.playedBy===s);
+const recallTarget=(s,r,n)=>G.rows[s][r].find(c=>c.n===n&&recallable(s,c));
 function canPlace(s,c,r){
   if(!G||!c||!['me','op'].includes(s)||!LANES.includes(r))return false;
   if(c.row!=='any'&&c.row!==r)return false;
   const L=G.rows[targetSide(s,c)][r];
+  if(c.x==='boost')return !G.rowBoost[s][r];
+  if(c.x==='recall')return L.some(d=>recallable(s,d));
   if(L.length>=6)return false;
   if(c.x==='cap'&&L.some(d=>d.x==='cap'))return false;
   return true;
@@ -1126,7 +1177,7 @@ function scheduleBot(){const g=G;if(!g||g.pvp||g.over||g.phase!=='play'||g.turn!
 function botDeckBuild(){
   const team=Math.random()*3|0,base=MODE==='warm'?-6:0;
   const tr=Math.max(72,Math.min(88,76+(S.rating-935)/50+base));
-  const pool=fillDeck(DB.filter(c=>c.t===team).sort((a,b)=>Math.abs(a.r-tr)-Math.abs(b.r-tr)||Math.random()-.5));
+  const pool=fillDeck(DB.filter(c=>teamAccept(c,team)).sort((a,b)=>Math.abs(a.r-tr)-Math.abs(b.r-tr)||Math.random()-.5));
   return{cards:shuf(pool),cfg:{coach:COACH[Math.random()*4|0].k,team,logo:(CRESTS.filter(c=>c.id!==S.logo)[Math.random()*(CRESTS.length-1)|0]).id}};
 }
 function newMatch(o){
@@ -1136,7 +1187,7 @@ function newMatch(o){
   stopMatchTimers(G);closeHand();
   G={pvp:!!o.pvp,mode:MODE,cfg:{me:{coach:d.coach,team:d.team,logo:o.pvp&&net.my?logoId(net.my.cfg.logo):S.logo},op:cleanCfg(o.opCfg)},deck:{me:mine.slice(),op:o.opDeck.slice()},hand:{me:[],op:[]},disc:{me:[],op:[]},
      rows:{me:{atk:[],def:[]},op:{atk:[],def:[]}},wins:{me:0,op:0},round:1,turn:null,first:o.first||(Math.random()<.5?'me':'op'),
-     passed:{me:false,op:false},coachUsed:{me:false,op:false},coachBoost:{me:null,op:null},sel:null,phase:'mull',over:false,tl:60,last:null};
+     passed:{me:false,op:false},coachUsed:{me:false,op:false},coachBoost:{me:null,op:null},rowBoost:{me:{atk:false,def:false},op:{atk:false,def:false}},sel:null,phase:'mull',over:false,tl:60,last:null};
   for(const s of['me','op'])G.hand[s]=G.deck[s].splice(0,11);
   document.querySelectorAll('.cf').forEach(e=>e.remove());$('over').hidden=true;
   MS={i:0,sel:new Set(),used:0,reps:[],t:15,on:true};
@@ -1153,7 +1204,7 @@ function renderMull(){
   e.onclick=()=>toggle(c.n);
   b.appendChild(e);
   $('mIdx').textContent=(MS.i+1)+' / '+G.hand.me.length;
-  $('mAb').innerHTML=(c.x?'<b>'+AB[c.x].i+' '+AB[c.x].n+'</b><br>' +abilityText(c):'<b>Без способности</b>')+'<br><span style="opacity:.7">'+ROWN[c.row]+'</span>';
+  $('mAb').innerHTML=(c.x?'<b>'+AB[c.x].i+' '+AB[c.x].n+'</b><br>' +abilityText(c):'<b>Без способности</b>')+'<br><span style="opacity:.7">'+rowText(c)+'</span>';
   const th=$('mThumbs');th.innerHTML='';
   G.hand.me.forEach((x,i)=>{
     const t=el(x,undefined,true);t.tabIndex=0;
@@ -1179,11 +1230,15 @@ function beginPlay(){
   if(!G||G.over||G.phase!=='mull'||!MS||G.pvp&&(!net.ready||!net.oppReady))return;
   MS.on=false;G.phase='play';G.turn=G.first;G.tl=60;TR=true;show('app');render();scheduleBot();
 }
-function playCard(s,c,r){
+function playCard(s,c,r,target){
   if(!G||G.over||G.phase!=='play'||G.turn!==s||G.passed[s]||!canPlace(s,c,r)||!G.hand[s].includes(c))return false;
+  const selected=c.x==='recall'?recallTarget(s,r,target):null;
+  if(c.x==='recall'&&!selected)return false;
   G.hand[s].splice(G.hand[s].indexOf(c),1);
-  G.rows[targetSide(s,c)][r].push(c.x==='agent'?{...c,playedBy:s}:c);
-  if(c.x==='agent'){draw(s);draw(s)}
+  if(c.x==='boost'){G.rowBoost[s][r]=true;G.disc[s].push(c)}
+  else if(c.x==='recall'){G.rows[s][r].splice(G.rows[s][r].indexOf(selected),1);G.hand[s].push(BYN[selected.n]);G.disc[s].push(c)}
+  else {G.rows[targetSide(s,c)][r].push(c.x==='agent'?{...c,playedBy:s}:c);if(c.x==='agent'){draw(s);draw(s)}}
+
   G.sel=null;afterAction(s);return true;
 }
 function passTurn(s){if(!G||G.over||G.phase!=='play'||G.turn!==s||G.passed[s])return false;G.passed[s]=true;G.sel=null;afterAction(s);return true}
@@ -1200,30 +1255,43 @@ function botTurn(){
   const v=calc(G.rows),d=v.op.tot-v.me.tot,opts=[],k=G.cfg.op.coach;
   G.hand.op.forEach(c=>LANES.forEach(r=>{
     if(!canPlace('op',c,r))return;
-    const F={me:{atk:G.rows.me.atk.slice(),def:G.rows.me.def.slice()},op:{atk:G.rows.op.atk.slice(),def:G.rows.op.def.slice()}};
-    F[targetSide('op',c)][r].push(c);
-    const w=calc(F);opts.push({c,r,nd:w.op.tot-w.me.tot});
+    const clone=()=>({me:{atk:G.rows.me.atk.slice(),def:G.rows.me.def.slice()},op:{atk:G.rows.op.atk.slice(),def:G.rows.op.def.slice()}});
+    if(c.x==='recall'){
+      for(const t of G.rows.op[r].filter(t=>recallable('op',t))){
+        const F=clone();F.op[r]=F.op[r].filter(x=>x!==t);const w=calc(F);
+        opts.push({c,r,target:t.n,returned:t.p,nd:w.op.tot-w.me.tot})
+      }
+    }else{
+      const F=clone(),boosts={me:{...G.rowBoost.me},op:{...G.rowBoost.op}};
+      if(c.x==='boost')boosts.op[r]=true;else F[targetSide('op',c)][r].push(c);
+      const w=calc(F,boosts);opts.push({c,r,nd:w.op.tot-w.me.tot});
+    }
   }));
+
   const coachOK=canCoach('op'),boost=k==='att'?'atk':'def';
   const coachGain=(k==='att'||k==='def')?G.rows.op[boost].filter(c=>!c.x).length*(G.rows.op[boost].some(c=>c.x==='cap')?2:1):0;
   if(G.passed.me){
     if(d>0)return passTurn('op');
-    const win=opts.filter(o=>o.c.x!=='agent'&&o.nd>0).sort((a,b)=>a.c.p-b.c.p)[0];
+    const win=opts.filter(o=>o.c.x!=='agent'&&o.c.x!=='recall'&&o.nd>0).sort((a,b)=>(a.c.special?6:a.c.p)-(b.c.special?6:b.c.p))[0];
     if(coachOK&&d+coachGain>0)return useCoach('op');
     if(win)return playCard('op',win.c,win.r);
-    if(G.round===3||G.wins.me===1){const best=opts.filter(o=>o.c.x!=='agent').sort((a,b)=>b.nd-a.nd)[0];if(best&&best.nd>d)return playCard('op',best.c,best.r)}
+    if(G.round===3||G.wins.me===1){const best=opts.filter(o=>o.c.x!=='agent'&&o.c.x!=='recall').sort((a,b)=>b.nd-a.nd)[0];if(best&&best.nd>d)return playCard('op',best.c,best.r)}
+    if(G.round<3&&G.wins.me===0){const rec=opts.filter(o=>o.c.x==='recall'&&o.returned>=5).sort((a,b)=>b.returned-a.returned)[0];if(rec)return playCard('op',rec.c,rec.r,rec.target)}
     return passTurn('op');
   }
   if(coachOK&&((k==='tac'&&G.deck.op.length>=2&&G.hand.op.length<=8)||(k==='sel'&&G.hand.op.length<=5)||(coachGain>=3&&d<6)))return useCoach('op');
   if(d>=10)return passTurn('op');
   const agent=opts.filter(o=>o.c.x==='agent'&&G.deck.op.length>=2&&d>=-5&&G.round<3).sort((a,b)=>b.nd-a.nd)[0];
   if(agent)return playCard('op',agent.c,agent.r);
-  const normal=opts.filter(o=>o.c.x!=='agent');
+  const normal=opts.filter(o=>!o.c.special&&o.c.x!=='agent');
+  const boostPlay=opts.filter(o=>o.c.x==='boost'&&o.nd-d>=7).sort((a,b)=>b.nd-a.nd)[0];
+  if(boostPlay&&d<6)return playCard('op',boostPlay.c,boostPlay.r);
   const hv=o=>(o.c.x==='hero'&&G.round<3?100:0)+o.c.p;
   let pick=normal.find(o=>o.c.x==='cap'&&o.nd-d>=7);
   if(!pick&&d<-6&&G.hand.op.length>4)pick=normal.filter(o=>hv(o)<=60).sort((a,b)=>b.nd-a.nd)[0];
   pick=pick||normal.sort((a,b)=>hv(a)-hv(b)||b.nd-a.nd)[0];
   if(pick)return playCard('op',pick.c,pick.r);
+  if(boostPlay)return playCard('op',boostPlay.c,boostPlay.r);
   if(coachOK)return useCoach('op');
   return passTurn('op');
 }
@@ -1245,7 +1313,7 @@ function nextRound(){
   if(G.wins.me>=2||G.wins.op>=2||G.round>=3)return finish();
   for(const s of['me','op'])for(const r of LANES){for(const c of G.rows[s][r])G.disc[c.playedBy||s].push(BYN[c.n]);G.rows[s][r]=[]}
   const lr=G.last.r;
-  G.round++;G.phase='play';G.sel=null;G.coachBoost={me:null,op:null};
+  G.round++;G.phase='play';G.sel=null;G.coachBoost={me:null,op:null};G.rowBoost={me:{atk:false,def:false},op:{atk:false,def:false}};
   G.passed={me:!G.hand.me.length,op:!G.hand.op.length};
   if(lr!=='tie')G.turn=otherS(lr);
   if(G.passed.me&&G.passed.op)return endRound();
@@ -1293,12 +1361,20 @@ function render(){
   document.querySelector('.sr').style.setProperty('--tc',['#c1202b','#2b6fc4','#7a8499'][G.cfg.me.team]);
   for(const s of['me','op'])for(const r of LANES){
     const e=$('l'+(r==='atk'?'a':'d')+'-'+s),vals=v[s][r];
-    e.innerHTML='<span class="lp">'+tot(vals)+'</span><span class="lic'+(G.rows[s][r].length?' off':'')+'">'+ICON[r]+'</span>'+(G.rows[s][r].length>=6?'<span class="llock" title="Ряд заполнен">🔒</span>':'')+'<div class="lc"></div>';
+    e.innerHTML='<span class="lp">'+tot(vals)+'</span><span class="lic'+(G.rows[s][r].length?' off':'')+'">'+ICON[r]+'</span>'+(G.rows[s][r].length>=6?'<span class="llock" title="Ряд заполнен">🔒</span>':'')+(G.rowBoost[s][r]?'<span class="lane-boost" title="Двенадцатый игрок">×2</span>':'')+'<div class="lc"></div>';
     const lc=e.querySelector('.lc');
-    G.rows[s][r].forEach((c,i)=>lc.appendChild(el(c,vals[i],true)));
+    G.rows[s][r].forEach((c,i)=>{
+      const card=el(c,vals[i],true);
+      if(s==='me'&&myTurn()&&G.sel?.x==='recall'&&recallable('me',c)){
+        card.classList.add('recall-target');card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Вернуть '+c.n+' в руку');
+        card.onclick=ev=>{ev.stopPropagation();tryPlay(G.sel,r,c.n)};card.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();tryPlay(G.sel,r,c.n)}};
+      }
+      lc.appendChild(card);
+    });
     {const n=lc.children.length,cw=n?lc.firstChild.offsetWidth:0,av=e.clientWidth-76;
      if(n>1&&cw&&n*cw>av){const ov=(n*cw-av)/(n-1);[...lc.children].forEach((x,k)=>{if(k<n-1)x.style.marginRight='-'+ov.toFixed(1)+'px'})}}
-    e.classList.toggle('ok',!!G.sel&&s===targetSide('me',G.sel)&&myTurn()&&canPlace('me',G.sel,r));
+    e.classList.toggle('ok',!!G.sel&&G.sel.x!=='recall'&&s===targetSide('me',G.sel)&&myTurn()&&canPlace('me',G.sel,r));
+    e.classList.toggle('boosted',G.rowBoost[s][r]);
     e.onclick=()=>{if(G.sel&&s===targetSide('me',G.sel))laneTap(r)};
   }
   const pb=$('passBtn');
@@ -1319,7 +1395,7 @@ function render(){
   if(pick){
     const c=G.sel,ab=AB[c.x];
     const d=el(c);d.onclick=()=>{if(c.row!=='any')tryPlay(c,c.row)};pc.appendChild(d);
-    $('pickInfo').innerHTML='<b>'+c.n+'</b> · сила '+c.p+'<br>'+(ab?ab.i+' '+ab.n:'Без способности')+'<br><i>'+(!LANES.some(r=>canPlace('me',c,r))?'Нет доступного ряда':c.x==='agent'?'Нажмите на подсвеченный ряд соперника':'Нажмите на подсвеченный ряд')+'</i>';
+    $('pickInfo').innerHTML='<b>'+c.n+'</b>'+(c.special?' · тактика':' · сила '+c.p)+'<br>'+(ab?ab.i+' '+ab.n:'Без способности')+'<br><i>'+(!LANES.some(r=>canPlace('me',c,r))?'Нет доступного ряда':c.x==='agent'?'Нажмите на подсвеченный ряд соперника':c.x==='recall'?'Нажмите на подсвеченного футболиста':c.x==='boost'?'Выберите свой ряд для ×2':'Нажмите на подсвеченный ряд')+'</i>';
   }
   fitLanes();
 }
@@ -1343,7 +1419,7 @@ function renderHand(){
   if(!h.length)return closeHand();
   const n=h.length;HV.i=((HV.i%n)+n)%n;
   const c=h[HV.i];
-  $('hvName').textContent=FN[nameH(c.n)%FN.length]+' '+c.n;
+  $('hvName').textContent=c.special?c.n:FN[nameH(c.n)%FN.length]+' '+c.n;
   const put=(id,x,d)=>{const b=$(id);b.innerHTML='';if(x){const e=el(x);e.onclick=()=>{HV.i+=d;renderHand()};b.appendChild(e)}};
   put('hvM',c,0);put('hvL',n>2?h[(HV.i+n-1)%n]:null,-1);put('hvR',n>1?h[(HV.i+1)%n]:null,1);
   {const z=Math.max(1.05,Math.min(2.1,(innerHeight-455)/150));
@@ -1353,17 +1429,18 @@ function renderHand(){
    document.querySelector('.hvc').style.height=Math.round(150*z+14)+'px'}
   $('hvIdx').textContent=(HV.i+1)+' / '+n;
   const ab=AB[c.x];
-  $('hvAb').innerHTML='<div class="abt">'+(ab?ab.i+' '+ab.n:'Без способности')+'</div><div class="abd">'+abilityText(c)+'<span>'+ROWN[c.row]+'</span></div>';
+  $('hvAb').innerHTML='<div class="abt">'+(ab?ab.i+' '+ab.n:'Без способности')+'</div><div class="abd">'+abilityText(c)+'<span>'+rowText(c)+'</span></div>';
   const rows=LANES.filter(r=>canPlace('me',c,r)),pb=$('hvPlay');
   pb.disabled=!myTurn()||!rows.length;
-  pb.textContent=!myTurn()?'Не ваш ход':!rows.length?'Нет доступного ряда':c.x==='agent'?'Сыграть сопернику':'Сыграть карту';
+  pb.textContent=!myTurn()?'Не ваш ход':!rows.length?(c.x==='recall'?'Нет доступного футболиста':'Нет доступного ряда'):c.x==='agent'?'Сыграть сопернику':c.x==='recall'?'Выбрать футболиста':c.x==='boost'?'Выбрать ряд':'Сыграть карту';
 }
-function tryPlay(c,r){
-  if(!myTurn()||!G.hand.me.includes(c)||!canPlace('me',c,r))return;
-  if(G.pvp&&!net.send({t:'play',n:c.n,r})){onClose();return;}
-  playCard('me',c,r);
+function tryPlay(c,r,target){
+  if(!myTurn()||!c||!G.hand.me.includes(c)||!canPlace('me',c,r))return;
+  if(c.x==='recall'&&!recallTarget('me',r,target))return;
+  if(G.pvp&&!net.send({t:'play',n:c.n,r,target})){onClose();return;}
+  playCard('me',c,r,target);
 }
-function laneTap(r){if(G&&G.sel)tryPlay(G.sel,r)}
+function laneTap(r){if(G&&G.sel&&G.sel.x!=='recall')tryPlay(G.sel,r)}
 function tick(){
   if(SR&&SR.on){SR.t++;$('srT').textContent=fmt(SR.t)}
   if(G&&G.phase==='mull'&&!G.over&&MS&&MS.on&&!MS.waiting){MS.t--;$('mullT').textContent=fmt(Math.max(0,MS.t));if(MS.t<=0)finishMull()}
@@ -1399,7 +1476,7 @@ function openPack(k){
   const t=[0,0,0,0,0].map(()=>roll(p.w));
   if(p.min&&!t.some(x=>x>=p.min))t[0]=Math.random()<.2?3:2;
   const cards=t.map(x=>{
-    const l=DB.filter(c=>rar(c)===x),c=l[Math.random()*l.length|0],dup=!!S.owned[c.n];
+    const l=DB.filter(c=>!c.special&&rar(c)===x),c=l[Math.random()*l.length|0],dup=!!S.owned[c.n];
     if(dup)S.coins+=DUP[rar(c)];else S.owned[c.n]=1;
     return{c,dup};
   }).sort((a,b)=>rar(a.c)-rar(b.c)||a.c.r-b.c.r);
@@ -1518,7 +1595,7 @@ function onData(m){
   if(m.t==='hello'){
     if(m.rules!==RULES_VERSION)return oStat('У вас разные версии правил. Обновите игру на обоих устройствах.');
     if(net.opp||net.started||!Array.isArray(m.deck)||m.deck.length<MIN_DECK||m.deck.length>30||!isRecord(m.cfg)||!validTeam(m.cfg.team)||!validCoach(m.cfg.coach))return oStat('Некорректная или повторная колода соперника');
-    const cfg=cleanCfg(m.cfg),deck=m.deck;if(new Set(deck).size!==deck.length||deck.some(n=>typeof n!=='string'||!BYN[n]||BYN[n].t!==cfg.team))return oStat('Некорректные карты соперника');
+    const cfg=cleanCfg(m.cfg),deck=m.deck;if(new Set(deck).size!==deck.length||deck.some(n=>typeof n!=='string'||!BYN[n]||!teamAccept(BYN[n],cfg.team)))return oStat('Некорректные карты соперника');
     if(!validDeck(deck.map(n=>BYN[n])))return oStat('В колоде соперника больше 2 героев');
     if(net.role==='guest'&&typeof m.first!=='boolean')return oStat('Некорректные данные матча');
     net.opp={deck:deck.slice(),cfg};if(net.role==='guest')net.hostFirst=m.first;return tryStart();
@@ -1532,7 +1609,7 @@ function onData(m){
   // One side can leave the result screen a little earlier; only actual game actions advance the round.
   if(G.phase==='end')nextRound();
   if(G.over||G.phase!=='play'||G.turn!=='op'||G.passed.op)return;
-  if(m.t==='play'){const c=G.hand.op.find(x=>x.n===m.n);if(c&&LANES.includes(m.r)&&canPlace('op',c,m.r))playCard('op',c,m.r)}
+  if(m.t==='play'){const c=G.hand.op.find(x=>x.n===m.n);if(c&&LANES.includes(m.r)&&canPlace('op',c,m.r))playCard('op',c,m.r,m.target)}
   else if(m.t==='coach')useCoach('op');else passTurn('op');
 }
 function onClose(){
@@ -1563,7 +1640,14 @@ $('bShare').onclick=()=>{
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{MODE=null;show(b.dataset.tab)});
 $('deBack').onclick=()=>show('decks');
 $('deName').oninput=e=>{if(S.decks[EDI]){S.decks[EDI].name=deckName(e.target.value,EDI);save()}};
-$('deAuto').onclick=()=>{const d=S.decks[EDI];d.cards=fillDeck(DB.filter(c=>c.t===d.team&&S.owned[c.n]).sort((a,b)=>b.r-a.r)).map(c=>c.n);save();drawDedit()};
+$('deAuto').onclick=()=>{const d=S.decks[EDI];d.cards=fillDeck(DB.filter(c=>teamAccept(c,d.team)&&S.owned[c.n]).sort((a,b)=>b.r-a.r)).map(c=>c.n);save();drawDedit()};
+$('deTactics').onclick=()=>{
+  const d=S.decks[EDI];if(!d)return;
+  const missing=TACTICS.filter(c=>!d.cards.includes(c.n)),n=Math.max(0,d.cards.length+missing.length-30);
+  const remove=deckCards(d).filter(c=>!c.special&&!c.x).sort((a,b)=>a.p-b.p||a.r-b.r).slice(0,n);
+  if(remove.length<n){notifyGame('Освободите место в колоде вручную.');return}
+  d.cards=d.cards.filter(x=>!remove.some(c=>c.n===x)).concat(missing.map(c=>c.n));save();drawDedit();notifyGame('Тактические карты добавлены. Коллекция сохранена.');
+};
 $('deDel').onclick=()=>{if(S.decks.length<2)return;S.decks.splice(EDI,1);S.sel=0;save();show('decks')};
 $('q').oninput=e=>{CQ.q=e.target.value.trim().toLowerCase();drawAlbum()};
 $('onlyOwn').onclick=()=>{CQ.own=!CQ.own;$('onlyOwn').textContent=CQ.own?'Мои':'Все';drawAlbum()};
@@ -1608,7 +1692,7 @@ $('hvPlay').onclick=()=>{
   const c=sortH(G.hand.me)[HV.i];if(!c)return;
   const rows=LANES.filter(r=>canPlace('me',c,r));if(!rows.length)return;
   closeHand();
-  if(rows.length===1)tryPlay(c,rows[0]);else{G.sel=c;render()}
+  if(rows.length===1&&c.x!=='recall'&&c.x!=='boost')tryPlay(c,rows[0]);else{G.sel=c;render()}
 };
 {let tx=null;const hc=document.querySelector('.hvc');
  hc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});

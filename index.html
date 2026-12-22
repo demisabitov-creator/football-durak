@@ -497,12 +497,55 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   #mull .dbtns{gap:6px}
   #mull .dbtns button{padding-left:12px;padding-right:12px}
 }
+/* Club emblems / pitch cleanup. The playable rows retain an unobtrusive active target glow. */
+#setp{flex:none;flex-direction:column;align-items:stretch;gap:12px;padding:14px;border:1px solid #6c3a3d;border-left:4px solid var(--red);background:linear-gradient(145deg,#241a24,#101722);border-radius:8px}
+#setp h2{margin:0;text-align:center;color:#ffdf8a;font-size:18px}
+#setp p{margin:0;text-align:center;line-height:1.4;color:#cbd2de}
+#logoSelected{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;background:#0d111b;border:1px solid #b68b4c;border-radius:7px;color:#ffe8b9}
+#logoSelected svg{width:53px;height:53px;flex:none}
+#logoGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.logo-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:94px;padding:7px 3px;color:#dbe0eb;background:#161c28;border:1px solid #38445a;border-radius:7px;clip-path:none;letter-spacing:0;text-transform:none;font:600 10px/1.2 Rubik,system-ui,sans-serif}
+.logo-option svg{width:50px;height:50px;flex:none;filter:drop-shadow(0 2px 3px #0009)}
+.logo-option span{overflow-wrap:anywhere;white-space:normal;text-align:center}
+.logo-option.chosen{background:#30271c;border:2px solid #ffd36d;box-shadow:0 0 10px #ffd36d2e;color:#ffe8b9}
+.setting-reset{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #424956;padding-top:10px;color:#b5bbca;font-size:11px}
+.setting-reset button{font-size:11px;padding:7px 12px;min-height:36px}
+#pitch .lane{background:none;box-shadow:none;border:0}
+#pitch .lane::after{content:none;display:none}
+#pitch .lane.ok{background:radial-gradient(ellipse at center,#ffe46755,transparent 76%);box-shadow:none}
+#pitch .lane.ok .lic{opacity:.9;color:#ffe8a6}
+#sbar .crest{background:none;clip-path:none;width:32px;height:32px;flex:none}
+#sbar .crest svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px #000a)}
+#sbar{grid-template-columns:minmax(0,1fr) clamp(58px,17vw,86px) minmax(0,1fr)}
+#sbar .sl,#sbar .sr{min-width:0;gap:5px;font-size:clamp(20px,6.2vw,28px)}
+#sbar .sc{width:auto;min-width:0;font-size:clamp(22px,6.6vw,27px)}
+#sbar .sr{padding-left:4px;padding-right:52px}
+#sbar .sl{padding-left:10px;padding-right:4px}
+#coachMini{top:0;right:5px}
+#coachMini .c{font-size:4.1px}
+#cntsOp .cn,#cntsMe .cn{height:clamp(42px,6.5vh,54px);flex-direction:column;gap:2px;line-height:1;justify-content:center;font-size:clamp(19px,5.1vw,24px)}
+#cntsOp .cn{padding:3px 4px 8px;clip-path:polygon(0 0,92% 0,100% 88%,52% 100%,8% 86%)}
+#cntsMe .cn{padding:8px 4px 3px}
+#cntsOp .cn small,#cntsMe .cn small{font-size:clamp(10px,3vw,12px);line-height:1.1}
+@media(max-width:390px){
+ #sbar .crest{width:30px;height:30px}
+ #sbar .sr{padding-right:40px}
+ #coachMini{right:3px}
+ #coachMini .c{font-size:3.5px}
+ #sbar .sl,#sbar .sr{gap:3px}
+}
+@media(max-width:350px){
+ #sbar .crest{width:26px;height:26px}
+ #sbar .sr{padding-right:34px;padding-left:2px}
+ #sbar .sl{padding-left:5px;padding-right:2px}
+ #coachMini .c{font-size:2.9px}
+}
 </style>
 </head>
 <body>
 <div id="home" class="view">
   <div class="tops"><button class="hx2" id="bSet" aria-label="Настройки">⚙</button><button class="hx2" id="bShare" aria-label="Поделиться">⤴</button><div class="coinpill px" id="coins"></div><button class="hx2" id="bAlbum" aria-label="Альбом">👤</button><button class="hx2" id="bShop" aria-label="Паки">📋</button></div>
-  <div id="setp" hidden><span>Прогресс хранится на этом устройстве</span><button class="ghost" id="bReset">Сбросить</button></div>
+  <div id="setp" hidden><h2 class="px">ЭМБЛЕМА КЛУБА</h2><p>Выбери свой логотип. Он будет виден под звёздами во время матча.</p><div id="logoSelected" aria-live="polite"></div><div id="logoGrid"></div><div class="setting-reset"><span>Прогресс хранится на этом устройстве</span><button class="ghost" id="bReset">Сбросить</button></div></div>
   <button class="mode m1" id="mRated"><div class="mart">⚽</div><div class="mrate px" id="mRate"></div><div class="mstreak" id="mStreak"></div><div class="mtag">Рейтинговый режим</div><div class="mtitle">Регулярный матч</div></button>
   <button class="mode m2" id="mFriend"><div class="mart">🤝</div><div class="mtag">По приглашению – без рейтинга</div><div class="mtitle">Товарищеский матч</div></button>
   <button class="mode m3" id="mWarm"><div class="mart">🔺</div><div class="mtag">Без рейтинга</div><div class="mtitle">Разминка</div></button>
@@ -570,7 +613,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     <div class="cc"></div>
     <div class="lane" id="ld-op"></div><div class="lane" id="la-op"></div>
     <div id="sbar"><div id="turnTxt"></div><div id="coachMini"></div>
-      <div class="sl"><div class="cr"><span class="stars">★★★★</span><svg class="crest" viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="7.5" fill="#fff"/><path d="M20 14.6l4.2 3-1.6 5h-5.2l-1.6-5z" fill="#c1202b"/></svg></div><span id="sOp">0</span></div><div class="sc" id="sRound">0:0</div><div class="sr"><span id="sMe">0</span><div class="cr"><span class="stars">★★★★</span><svg class="crest" viewBox="0 0 40 40"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="7.5" fill="#fff"/><path d="M20 14.6l4.2 3-1.6 5h-5.2l-1.6-5z" fill="#c1202b"/></svg></div></div>
+      <div class="sl"><div class="cr"><span class="stars">★★★★</span><div class="crest" id="logoOp" role="img"></div></div><span id="sOp">0</span></div><div class="sc" id="sRound">0:0</div><div class="sr"><span id="sMe">0</span><div class="cr"><span class="stars">★★★★</span><div class="crest" id="logoMe" role="img"></div></div></div>
       <div id="tmr">01:00</div><button id="passBtn">Пас</button></div>
     <div class="lane" id="la-me"></div><div class="lane" id="ld-me"></div>
   </div>
@@ -618,6 +661,56 @@ const CAP_IDS=new Set(['p073','p097','p065','p095','p063','p087','p114']);
 const AGENT_IDS=new Set(['p076','p103','p112','p071','p104','p110','p066','p096']);
 const BOND_PAIRS=[['p064','p082'],['p085','p091'],['p109','p118'],['p062','p080'],['p089','p098'],['p107','p122'],['p060','p081'],['p108','p117']];
 const BOND_IDS=new Map(BOND_PAIRS.flatMap(([a,b])=>[[a,b],[b,a]]));
+
+const CRESTS=[
+ {id:'flare',name:'Огненный мяч',shape:0,a:'#8e1224',b:'#f84c35',gold:'#ffd36d',motif:'flame'},
+ {id:'royal',name:'Королевский клуб',shape:0,a:'#16173d',b:'#5f34a0',gold:'#f9d570',motif:'crown'},
+ {id:'thunder',name:'Гром',shape:1,a:'#0d294b',b:'#147cb9',gold:'#f8e467',motif:'bolt'},
+ {id:'emerald',name:'Изумруд',shape:2,a:'#074e42',b:'#14a478',gold:'#e1ffd9',motif:'diamond'},
+ {id:'orbit',name:'Орбита',shape:1,a:'#172344',b:'#4859d6',gold:'#d5eaff',motif:'orbit'},
+ {id:'eagle',name:'Орлиный удар',shape:3,a:'#211e23',b:'#6c5034',gold:'#f0c98e',motif:'wings'},
+ {id:'goal',name:'Последний рубеж',shape:0,a:'#0f525b',b:'#118c9e',gold:'#e6faf1',motif:'net'},
+ {id:'comet',name:'Комета',shape:2,a:'#67224e',b:'#c4276f',gold:'#ffd5e7',motif:'comet'},
+ {id:'laurel',name:'Триумф',shape:1,a:'#3f3022',b:'#976837',gold:'#ffe4a0',motif:'laurel'},
+ {id:'fortress',name:'Крепость',shape:3,a:'#303e54',b:'#748ba7',gold:'#d9e8ff',motif:'castle'},
+ {id:'ice',name:'Северный ветер',shape:2,a:'#17406a',b:'#53b6d5',gold:'#e2fbff',motif:'ice'},
+ {id:'striker',name:'Точный удар',shape:0,a:'#26292e',b:'#606d75',gold:'#fd9a4f',motif:'target'}
+];
+const BADGE_SHAPES=['M32 3L57 11V31Q56 49 32 61Q8 49 7 31V11Z','M32 3A29 29 0 1 1 31.9 3Z','M32 2L60 23L52 48L32 62L12 48L4 23Z','M7 6H57V33L48 48L32 61L16 48L7 33Z'];
+function validLogo(id){return typeof id==='string'&&CRESTS.some(x=>x.id===id)}
+function logoId(id){return validLogo(id)?id:CRESTS[0].id}
+function crestArt(id){
+ const c=CRESTS.find(x=>x.id===logoId(id)),g=c.gold;
+ const ball=(x,y,r)=>`<g transform="translate(${x} ${y}) scale(${r/12})"><circle r="12" fill="#f7fafb" stroke="#101c2e" stroke-width="1.7"/><path d="M0 -4L4 -1 2.5 4 -2.5 4 -4 -1Z M0 -4L0 -11M4 -1L10 -5M2.5 4L7 10M-2.5 4L-7 10M-4 -1L-10 -5" fill="#101c2e" stroke="#101c2e" stroke-width="1.25" stroke-linecap="round"/><path d="M-3 -11L0 -12 3 -11 0 -8Z M9 -8L11 -5 12 -1 8 -3Z M9 8L6 10 2 12 4 8Z M-9 8L-6 10 -2 12 -4 8Z M-9 -8L-11 -5 -12 -1 -8 -3Z" fill="#101c2e"/></g>`;
+ const arts={
+  flame:`<path d="M32 9C33 18 42 17 42 25C47 22 47 17 46 15C56 27 52 43 40 51H24C12 43 10 31 18 22C18 27 22 30 24 28C20 20 28 16 32 9Z" fill="${g}"/><path d="M31 22C31 29 40 31 40 39H22C22 30 28 27 31 22Z" fill="#d73636"/>${ball(32,40,13)}`,
+  crown:`<path d="M14 18L22 25L32 12L42 25L50 18L46 34H18Z" fill="${g}" stroke="#fff1ba" stroke-width="1.4"/><path d="M19 30H45" stroke="#513463" stroke-width="3"/>${ball(32,43,12)}`,
+  bolt:`<path d="M36 8L16 36H29L25 56L49 26H35Z" fill="${g}" stroke="#fff" stroke-width="1.5"/>${ball(40,39,10)}`,
+  diamond:`<path d="M32 9L49 26L32 50L15 26Z" fill="none" stroke="${g}" stroke-width="4"/><path d="M15 26H49M32 9V17" stroke="${g}" stroke-width="1.5"/>${ball(32,32,12)}`,
+  orbit:`<ellipse cx="32" cy="33" rx="25" ry="12" transform="rotate(-35 32 33)" fill="none" stroke="${g}" stroke-width="3"/><circle cx="45" cy="13" r="3" fill="${g}"/><circle cx="15" cy="48" r="2" fill="#fff"/>${ball(32,32,13)}`,
+  wings:`<path d="M31 23L12 13L16 24L8 22L20 39L31 45M33 23L52 13L48 24L56 22L44 39L33 45" fill="${g}" stroke="#fcf1d8" stroke-width="1.2"/><path d="M20 30L29 37M44 30L35 37" stroke="#6c5034" stroke-width="2"/>${ball(32,36,13)}`,
+  net:`<path d="M14 18H50V45H14Z" fill="none" stroke="${g}" stroke-width="3.5"/><path d="M23 18V45M41 18V45M32 18V45M14 27H50M14 36H50" stroke="${g}" opacity=".72" stroke-width="1.5"/>${ball(32,36,12)}`,
+  comet:`<path d="M13 18L36 24M8 28L36 31M13 38L34 38" stroke="${g}" stroke-linecap="round" stroke-width="4"/><path d="M39 10L41 16L48 17L42 21L44 27L39 23L34 27L36 21L30 17L37 16Z" fill="${g}"/>${ball(40,37,12)}`,
+  laurel:`<path d="M26 51Q9 42 15 19M38 51Q55 42 49 19" fill="none" stroke="${g}" stroke-width="3"/><g fill="${g}"><ellipse cx="13" cy="25" rx="3" ry="6" transform="rotate(-30 13 25)"/><ellipse cx="16" cy="35" rx="3" ry="6" transform="rotate(-40 16 35)"/><ellipse cx="22" cy="44" rx="3" ry="6" transform="rotate(-50 22 44)"/><ellipse cx="51" cy="25" rx="3" ry="6" transform="rotate(30 51 25)"/><ellipse cx="48" cy="35" rx="3" ry="6" transform="rotate(40 48 35)"/><ellipse cx="42" cy="44" rx="3" ry="6" transform="rotate(50 42 44)"/></g>${ball(32,30,13)}`,
+  castle:`<path d="M13 14H20V20H27V14H37V20H44V14H51V35L43 42H21L13 35Z" fill="${g}" stroke="#fff" stroke-width="1.3"/><path d="M26 34V27Q32 21 38 27V34" fill="#303e54"/>${ball(32,44,12)}`,
+  ice:`<path d="M32 10V54M13 21L51 43M13 43L51 21M25 14L32 21L39 14M25 50L32 43L39 50M15 30L23 27L21 18M49 34L41 37L43 46" stroke="${g}" stroke-width="3" stroke-linecap="round" fill="none"/>${ball(32,32,11)}`,
+  target:`<circle cx="32" cy="31" r="21" fill="none" stroke="${g}" stroke-width="3"/><path d="M32 6V16M32 46V56M7 31H17M47 31H57" stroke="#fff" stroke-width="3"/><circle cx="32" cy="31" r="15" fill="none" stroke="${g}" stroke-width="1.6"/>${ball(32,31,11)}`
+ };
+ return `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="${BADGE_SHAPES[c.shape]}" fill="${c.a}" stroke="#10151f" stroke-width="3.5" stroke-linejoin="round"/><path d="${BADGE_SHAPES[c.shape]}" fill="${c.b}" stroke="${g}" stroke-width="2.1" stroke-linejoin="round"/><path d="M32 7V57Q12 46 11 30V13Z" fill="${c.a}" opacity=".62"/>${arts[c.motif]}</svg>`;
+}
+function drawLogos(){
+ const box=$('logoGrid');box.innerHTML='';
+ for(const c of CRESTS){
+  const b=document.createElement('button');b.type='button';b.className='logo-option'+(S.logo===c.id?' chosen':'');b.setAttribute('aria-pressed',String(S.logo===c.id));b.setAttribute('aria-label',c.name);b.innerHTML=crestArt(c.id)+'<span>'+c.name+'</span>';
+  b.onclick=()=>{S.logo=c.id;save();drawLogos()};box.appendChild(b);
+ }
+ const c=CRESTS.find(x=>x.id===S.logo);$('logoSelected').innerHTML=crestArt(c.id)+'<span>Выбрано: <b>'+c.name+'</b></span>';
+}
+function showCrest(id,logo){
+ const e=$(id),key=logoId(logo);
+ if(e.dataset.logo===key)return;
+ e.dataset.logo=key;e.innerHTML=crestArt(key);e.setAttribute('aria-label',CRESTS.find(c=>c.id===key).name);
+}
 
 const ROWI={atk:'🔥',def:'🛡',any:'↔'},ROWN={atk:'Ряд: Атака',def:'Ряд: Защита',any:'Ряд: Атака или Защита'};
 const LANES=['atk','def'];
@@ -822,7 +915,7 @@ function normalizeState(raw){
     decks.push({name:deckName(v.name,i),team,coach:validCoach(v.coach)?v.coach:'tac',cards});
   });
   if(!decks.length)decks.push({name:'Колода 1',team:0,coach:'tac',cards:st.map(c=>c.n)});
-  return {coins:safeNumber(o.coins,300),owned,rating:safeNumber(o.rating,935),streak:safeNumber(o.streak,0),sel:Math.min(decks.length-1,safeNumber(o.sel,0)),decks};
+  return {logo:logoId(o.logo),coins:safeNumber(o.coins,300),owned,rating:safeNumber(o.rating,935),streak:safeNumber(o.streak,0),sel:Math.min(decks.length-1,safeNumber(o.sel,0)),decks};
 }
 function load(){let o;try{o=JSON.parse(localStorage.getItem('fd3'))}catch(e){o=null}S=normalizeState(o);save()}
 function deckCards(d){return d&&Array.isArray(d.cards)?[...new Set(d.cards)].map(n=>BYN[n]).filter(c=>c&&S.owned[c.n]&&c.t===d.team).slice(0,30):[]}
@@ -837,6 +930,7 @@ function show(v){
   if(v==='dedit')drawDedit();
 }
 function drawHome(){
+  if(!$('setp').hidden)drawLogos();
   $('coins').textContent='🪙 '+S.coins;
   $('mRate').textContent='🏆 '+S.rating;
   $('mStreak').textContent=rank(S.rating)+(S.streak>=2?'\n🔥 '+S.streak+' побед подряд':'');
@@ -990,14 +1084,14 @@ function botDeckBuild(){
   const team=Math.random()*3|0,base=MODE==='warm'?-6:0;
   const tr=Math.max(72,Math.min(88,76+(S.rating-935)/50+base));
   const pool=fillDeck(DB.filter(c=>c.t===team).sort((a,b)=>Math.abs(a.r-tr)-Math.abs(b.r-tr)||Math.random()-.5));
-  return{cards:shuf(pool),cfg:{coach:COACH[Math.random()*4|0].k,team}};
+  return{cards:shuf(pool),cfg:{coach:COACH[Math.random()*4|0].k,team,logo:(CRESTS.filter(c=>c.id!==S.logo)[Math.random()*(CRESTS.length-1)|0]).id}};
 }
 function newMatch(o){
   const d=S.decks[S.sel];if(!d)return;
   const mine=o.myDeck||shuf(deckCards(d).slice());
   if(!validDeck(mine)||!validDeck(o.opDeck)){notifyGame("Колода: 23–30 карт, максимум 2 героя");return}
   stopMatchTimers(G);closeHand();
-  G={pvp:!!o.pvp,mode:MODE,cfg:{me:{coach:d.coach,team:d.team},op:o.opCfg},deck:{me:mine.slice(),op:o.opDeck.slice()},hand:{me:[],op:[]},disc:{me:[],op:[]},
+  G={pvp:!!o.pvp,mode:MODE,cfg:{me:{coach:d.coach,team:d.team,logo:o.pvp&&net.my?logoId(net.my.cfg.logo):S.logo},op:cleanCfg(o.opCfg)},deck:{me:mine.slice(),op:o.opDeck.slice()},hand:{me:[],op:[]},disc:{me:[],op:[]},
      rows:{me:{atk:[],def:[]},op:{atk:[],def:[]}},wins:{me:0,op:0},round:1,turn:null,first:o.first||(Math.random()<.5?'me':'op'),
      passed:{me:false,op:false},coachUsed:{me:false,op:false},coachBoost:{me:null,op:null},sel:null,phase:'mull',over:false,tl:60,last:null};
   for(const s of['me','op'])G.hand[s]=G.deck[s].splice(0,11);
@@ -1144,9 +1238,10 @@ function cnt(cls,a,b,c,labels){
 const ICON={def:'<svg viewBox="0 0 40 44" width="46" height="50"><path d="M20 3l15 6v14c0 9-7 15-15 18C12 38 5 32 5 23V9z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 11l8 3v8c0 5-3 9-8 11-5-2-8-6-8-11v-8z" fill="#fff" opacity=".55"/></svg>',atk:'<svg viewBox="0 0 40 44" width="46" height="50"><path d="M22 2c2 8 11 11 11 22a12 12 0 0 1-24 0c0-6 4-9 6-13 1 3 2 5 4 5 0-5-1-9 3-14z" fill="#fff" opacity=".6"/><path d="M21 22c1 3 5 4 5 8a5 5 0 0 1-10 0c0-3 3-4 5-8z" fill="#2a7a45"/></svg>'};
 function render(){
   const v=calc(G.rows);
-  $('cntsOp').innerHTML=['📚','🃏','☠'].map((ic,i)=>'<div class="cn"><span>'+ic+'</span><b>'+[G.deck.op.length,G.hand.op.length,G.disc.op.length][i]+'</b></div>').join('');
+  $('cntsOp').innerHTML=[['Колода',G.deck.op.length],['Рука',G.hand.op.length],['Сброс',G.disc.op.length]].map(x=>'<div class="cn"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
   $('cntsMe').innerHTML=[['Колода',G.deck.me.length],['Рука',G.hand.me.length],['Сброс',G.disc.me.length]].map(x=>'<div class="cn"'+(x[0]==='Рука'?' id="bHand" style="cursor:pointer" role="button" tabindex="0"':'')+'><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join('');
   $('bHand').onclick=()=>openHand(0);$('bHand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openHand(0)}};
+  showCrest('logoMe',G.cfg.me.logo);showCrest('logoOp',G.cfg.op.logo);
   $('sMe').textContent=v.me.tot;$('sOp').textContent=v.op.tot;$('sRound').innerHTML='<b>'+G.wins.op+'</b>:<b class="y">'+G.wins.me+'</b>';
   $('sbar').className=G.phase==='end'?'end':myTurn()?'mine':'opt';
   $('tmr').textContent=fmt(G.tl);
@@ -1364,10 +1459,10 @@ function setupConn(c){
   c.on('data',m=>{if(net.conn===c)onData(m)});c.on('close',()=>{if(net.conn===c)onClose()});c.on('error',()=>{if(net.conn===c)onClose()});
   c.on('iceStateChanged',st=>{if(net.conn===c&&(st==='failed'||st==='disconnected')&&!net.started)oStat('Не удалось установить прямое соединение (сеть или NAT). Нужен сервер-ретранслятор.')});
 }
-function cleanCfg(c){c=isRecord(c)?c:{};return{coach:validCoach(c.coach)?c.coach:'tac',team:validTeam(c.team)?c.team:0}}
+function cleanCfg(c){c=isRecord(c)?c:{};return{coach:validCoach(c.coach)?c.coach:'tac',team:validTeam(c.team)?c.team:0,logo:logoId(c.logo)}}
 function sendHello(){
   const d=S.decks[S.sel];net.myDeck=shuf(deckCards(d).slice());if(!validDeck(net.myDeck)){oStat('Колода: 23–30 карт, максимум 2 героя');return}
-  net.my={deck:net.myDeck.map(c=>c.n),cfg:{coach:d.coach,team:d.team}};
+  net.my={deck:net.myDeck.map(c=>c.n),cfg:{coach:d.coach,team:d.team,logo:S.logo}};
   const m={t:'hello',rules:RULES_VERSION,deck:net.my.deck,cfg:net.my.cfg};if(net.role==='host'){net.hostFirst=Math.random()<.5;m.first=net.hostFirst}
   if(!net.send(m)){onClose();return}tryStart();
 }
@@ -1413,7 +1508,7 @@ $('dPlay').onclick=startSearch;
 $('srCancel').onclick=()=>{if(SR){SR.on=false;clearTimeout(SR.to)}show('decks')};
 $('bAlbum').onclick=()=>show('album');$('bShop').onclick=()=>show('shop');
 $('aHome').onclick=()=>show('home');$('sHome').onclick=()=>show('home');
-$('bSet').onclick=()=>{$('setp').hidden=!$('setp').hidden};
+$('bSet').onclick=()=>{$('setp').hidden=!$('setp').hidden;if(!$('setp').hidden)drawLogos()};
 let rs=0,resetTimer=null;
 $('bReset').onclick=()=>{
   if(!rs){rs=1;$('bReset').textContent='Точно?';clearTimeout(resetTimer);resetTimer=setTimeout(()=>{rs=0;$('bReset').textContent='Сбросить'},3000);return}

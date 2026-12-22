@@ -1,0 +1,8 @@
+{
+  "name": "football-legends-online-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Authenticated authoritative Telegram football card league",
+  "scripts": {"start": "node server.cjs", "test": "node test.cjs"},
+  "engines": {"node": ">=20"}
+}

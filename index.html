@@ -2603,11 +2603,11 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
  if(/^[A-Z0-9]{5}$/.test(rm)){MODE='friendly';if(validDeck(deckCards(S.decks[S.sel]))){show('online');$('oIn').value=rm;joinRoom()}else{show('decks');$('dtt').textContent='Для приглашения нужна колода: 25 карт, максимум 2 героя и 1 агент';}}}
 /* True online league: intentionally disabled until a real HTTPS backend is deployed. */
 (()=>{
- const ONLINE_API = ''; // LEAGUE_ENDPOINT: set deployment's HTTPS base URL here (never the bot token).
+ const ONLINE_API = 'https://football-card-league.fr5448sj84.workers.dev'; // LEAGUE_ENDPOINT: set deployment's HTTPS base URL here (never the bot token).
  const ui=$('realLeague'), body=$('rlBody'), status=$('rlStatus'), clock=$('rlClock'), open=$('bRealLeague');
  if(!ui||!body||!status||!clock||!open)return;
   $('rlClose').innerHTML=uiIcon('back');
- let state=null,tab='home',busy=false,timer=null,chosen=null,mull=new Set(),draft=null,leaders=null,lastGame=null,results=null,confirmAction=null,closed=true;
+ let state=null,tab='home',busy=false,timer=null,chosen=null,mull=new Set(),draft=null,leaders=null,lastGame=null,results=null,confirmAction=null,closed=true,lastPoll=0,serverOffset=0,busyQuiet=false,pollDone=null;
  const cardById=new Map(DB.map(c=>[c.id,c]));
  const coachById=new Map(COACH.map(c=>['coach-'+c.k,c]));
  const prices=[80,150,280,650];
@@ -2623,8 +2623,10 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
  function card(id,power){const c=cardById.get(id);if(c)return el(c,power,true);const co=coachById.get(id);return co?coachEl(co,0,true):node('span','Карта недоступна')}
  function cardButton(id,fn,parent,active=false,power,locked=false){let b=add('button','','rl-card'+(active?' selected':'')+(locked?' locked':'')+' ghost',parent);b.type='button';b.setAttribute('aria-label',rewardName(id));b.appendChild(card(id,power));if(fn)b.onclick=fn;else b.disabled=true;return b}
  async function send(path,payload={},quiet=false){
-  if(busy||closed||!configured||!auth())return false;
-  busy=true;let redraw=!quiet;if(!quiet)notice('Загрузка…');
+  if(closed||!configured||!auth())return false;
+  if(busy){if(quiet||!busyQuiet)return false;await pollDone;if(busy||closed)return false}
+  busy=true;busyQuiet=quiet;let wake;pollDone=new Promise(r=>wake=r);
+  if(path==='/state')lastPoll=Date.now();let redraw=!quiet;if(!quiet)notice('Загрузка…');
   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),8000);
   try{
    const r=await fetch(ONLINE_API.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Init':auth()},body:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});
@@ -2633,6 +2635,8 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
    if(path==='/leaderboard'){leaders=j;redraw=true}else{
     if(j.rules!==RULES_VERSION)throw Error('Нужно обновить игру: версия сервера отличается');
     const changed=!state||JSON.stringify([state.profile,state.queue,state.game, state.rules])!==JSON.stringify([j.profile,j.queue,j.game,j.rules]);
+    if(Number.isFinite(j.now))serverOffset=j.now-Date.now();
+    if(state?.game?.id===j.game?.id&&state?.game?.seq!==j.game?.seq)confirmAction=null;
     state=j;if(j.items){results=j.items;tab='shop'}else if(j.queue||j.game&&j.game.phase!=='over')tab='match';
     if(j.game?.id!==lastGame){lastGame=j.game?.id;chosen=null;mull.clear();confirmAction=null}
     if(j.game&&!j.game.hand.includes(chosen))chosen=null;
@@ -2640,10 +2644,10 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
    }
    notice('');return true
   }catch(e){if(!closed)notice(e.message==='Failed to fetch'||e.name==='AbortError'?(['\/pack','\/purchase'].includes(path)?'Ответ не получен. Вернитесь в лигу для проверки монет и коллекции.':'Сервер недоступен. Проверьте подключение.'):e.message);return false}
-  finally{clearTimeout(timeout);busy=false;if(!closed&&redraw)render()}
+  finally{clearTimeout(timeout);busy=false;busyQuiet=false;wake();if(!closed&&redraw)render()}
  }
  function act(action){const g=state?.game;if(!g)return;send('/action',{match:g.id,seq:g.seq,action})}
- function clockTick(){const g=state?.game;clock.textContent=g&&g.deadline&&g.phase!=='over'?Math.max(0,Math.ceil((g.deadline-Date.now())/1000))+' сек':''}
+ function clockTick(){const g=state?.game;clock.textContent=g&&g.deadline&&g.phase!=='over'?Math.max(0,Math.ceil((g.deadline-Date.now()-serverOffset)/1000))+' сек':''}
  function confirmInline(text,fn){confirmAction={text,fn};render()}
  function clearConfirm(){confirmAction=null;render()}
  let previousTab=null;
@@ -2665,7 +2669,7 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
   btn('Таблица',()=>{tab='leaders';send('/leaderboard')},nav,tab==='leaders');
   if(tab==='home'){
    add('h2','СЕЗОН '+p.season,'px');add('p','Победы: '+p.wins+' · Ничьи: '+p.draws+' · Поражения: '+p.losses);
-   add('p','Матчи только с реальными игроками. Серверный прогресс хранится отдельно от локальной игры. Повторные матчи с одним соперником ограничены для честного рейтинга.');
+   add('p','Матчи только с реальными игроками. Серверный прогресс сохраняется после каждого действия и хранится отдельно от локальной игры. Стартовый набор сервера: 30 карт и 300 монет.');
    btn('Искать соперника',()=>{tab='match';send('/queue')},body,false,'');
    if(g?.phase==='over')btn('Последний результат',()=>{tab='match';render()});
   }else if(tab==='deck')renderDeck(p);
@@ -2721,7 +2725,7 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
    const field=add('div','','rl-field');
    function lane(s,r){const box=add('div','','rl-lane',field);add('span',(s===0?'Вы':'Соперник')+' · '+(r==='atk'?'Атака':'Защита')+(g.rowBoost[s][r]?' ×2':'')+' · '+g.rows[s][r].reduce((n,c)=>n+c.power,0),'rl-lane-label',box);const row=add('div','','rl-row',box);for(const c of g.rows[s][r])cardButton(c.id,null,row,false,c.power)}
    lane(1,'def');lane(1,'atk');add('div',g.points[0]+' : '+g.points[1],'rl-score',field);lane(0,'atk');lane(0,'def');
-   add('p','Соперник: '+g.counts[1].hand+' в руке · '+g.counts[1].deck+' в колоде. Вы: '+g.counts[0].hand+' в руке · '+g.counts[0].deck+' в колоде.');
+   add('p','Соперник: '+g.counts[1].hand+' в руке · '+g.counts[1].deck+' в колоде · '+g.counts[1].disc+' в сбросе. Вы: '+g.counts[0].hand+' в руке · '+g.counts[0].deck+' в колоде · '+g.counts[0].disc+' в сбросе.');
    if(g.phase==='play'){
     const grid=add('div','','rl-grid');g.hand.forEach(id=>cardButton(id,()=>{chosen=chosen===id?null:id;render()},grid,chosen===id));
     if(chosen){add('p',rewardName(chosen)+' · '+abilityText(cardById.get(chosen)));const moves=add('div','','rl-actions');for(const a of g.legal[chosen]||[])btn(a.target?'Вернуть: '+rewardName(a.target):(a.row==='atk'?'Сыграть в атаку':'Сыграть в защиту'),()=>act({kind:'play',id:chosen,...a}),moves)}
@@ -2738,7 +2742,13 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
   }
   btn('Выйти из матча',()=>confirmInline('Покинуть рейтинговый матч? Это будет поражение.',()=>act({kind:'leave'})));
  }
- open.onclick=()=>{closed=false;ui.hidden=false;tab='home';notice('');render();if(configured&&auth()){send('/state');timer=setInterval(()=>{if(!closed){clockTick();if(!busy&&(tab==='match'||tab==='home'))send('/state',{},true)}},1000)}};
+ function pollLeague(force=false){
+  if(closed||document.hidden||!configured||!auth())return;
+  clockTick();const searching=!!state?.queue,playing=!!state?.game&&state.game.phase!=='over';
+  if(!busy&&(force||((playing||searching)&&Date.now()-lastPoll>=(playing?2000:3000))))send('/state',{},true);
+ }
+ open.onclick=()=>{closed=false;ui.hidden=false;tab='home';confirmAction=null;notice('');render();clearInterval(timer);if(configured&&auth()){send('/state');timer=setInterval(()=>pollLeague(),500)}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!closed)pollLeague(true)});
  $('rlClose').onclick=()=>{if(state?.queue||state?.game&&state.game.phase!=='over'){notice('Сначала отмените поиск или завершите матч.');return}closed=true;clearInterval(timer);timer=null;ui.hidden=true};
 })();
 

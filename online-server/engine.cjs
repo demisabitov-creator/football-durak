@@ -3,7 +3,7 @@ const {randomInt,randomUUID}=require('node:crypto');
 const cards=require('./catalogue.json');
 const byId=new Map(cards.map(c=>[c.id,c]));
 const COACHES=['tac','att','sel','def'], ROWS=['atk','def'];
-const RULES=5, SIZE=25, TURN=30000, MULL=25000, ROUND=3200;
+const RULES=6, SIZE=25, TURN=30000, MULL=25000, ROUND=3200;
 const other=s=>s===0?1:0;
 const fail=msg=>{throw new Error(msg)};
 function shuffle(list){let a=list.slice();for(let i=a.length-1;i>0;i--){let j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -13,7 +13,7 @@ function validDeck(ids,team,owned){
 }
 function makeMatch(users,now){
  const cfg=users.map(u=>({team:u.team,coach:u.coach})),deck=users.map(u=>shuffle(u.deck));
- const m={id:randomUUID(),players:users.map(u=>u.id),cfg,deck,hand:deck.map(d=>d.splice(0,11)),disc:[[],[]],rows:[{atk:[],def:[]},{atk:[],def:[]}],coachUsed:[false,false],coachBoost:[null,null],rowBoost:[{atk:false,def:false},{atk:false,def:false}],round:1,wins:[0,0],first:randomInt(2),turn:null,passed:[false,false],ready:[false,false],phase:'mull',deadline:now+MULL,seq:0,last:null,actions:[0,0],timeouts:[0,0],forfeit:null};
+ const m={id:randomUUID(),players:users.map(u=>u.id),cfg,deck,hand:deck.map(d=>d.splice(0,11)),disc:[[],[]],rows:[{atk:[],def:[]},{atk:[],def:[]}],coachUsed:[false,false],coachBoost:[null,null],rowBoost:[{atk:false,def:false},{atk:false,def:false}],round:1,wins:[0,0],first:randomInt(2),turn:null,passed:[false,false],ready:[false,false],phase:'mull',deadline:now+MULL,seq:0,last:null,actions:[0,0],plays:[0,0],timeouts:[0,0],forfeit:null};
  return m;
 }
 function power(m,s,r){
@@ -83,7 +83,7 @@ function action(m,s,a,now){
   else m.coachBoost[s]=k==='att'?'atk':'def';
  }else if(a.kind==='play'){
   if(!canPlace(m,s,a.id,a.row,a.target))fail('Карту нельзя сыграть сюда');
-  const {id,row:r,target}=a,c=byId.get(id);m.hand[s].splice(m.hand[s].indexOf(id),1);
+  const {id,row:r,target}=a,c=byId.get(id);m.hand[s].splice(m.hand[s].indexOf(id),1);m.plays[s]++;
   if(c.x==='boost'){m.rowBoost[s][r]=true;m.disc[s].push(id)}
   else if(c.x==='recall'){let targetCard=recall(m,s,r,target);m.rows[s][r].splice(m.rows[s][r].indexOf(targetCard),1);m.hand[s].push(target);m.disc[s].push(id)}
   else{m.rows[c.x==='agent'?other(s):s][r].push({id,owner:s});if(c.x==='agent'){draw(m,s);draw(m,s)}}

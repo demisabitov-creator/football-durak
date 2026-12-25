@@ -61,8 +61,8 @@ function createService(opts){
   m.settled=true;m.ended=now();
   const ps=m.players.map(x=>db.profiles[x]),rs=ps.map(p=>rec(p,m.season)),pairKey=m.day+':'+m.players.slice().sort().join(':');
   const winner=m.forfeit!==null?(1-m.forfeit):m.wins[0]>m.wins[1]?0:m.wins[1]>m.wins[0]?1:null;
-  // Do not farm rewards via instant forfeits or inactivity; limit scored rematches per opponent per day.
-  const scored=(m.actions.every(n=>n>=2)||m.forfeit!==null&&m.actions.every(n=>n>=1))&&(db.pairs[pairKey]||0)<3;
+  // At least three genuinely played cards by EACH side; passes/coach actions cannot farm rewards.
+  const scored=m.plays.every(n=>n>=3)&&(db.pairs[pairKey]||0)<3;
   const rating0=rs.map(r=>r.rating);
   if(scored){
    db.pairs[pairKey]=(db.pairs[pairKey]||0)+1;
@@ -100,7 +100,13 @@ function createService(opts){
   const snapshot=JSON.parse(JSON.stringify(p));
   spending=true;try{
    const r=fn();p.receipts=[...receipts.slice(-63),{key:b.request,items:r.items}];spending=false;persist();return r;
-  }catch(e){spending=false;Object.assign(p,snapshot);throw e}
+  }catch(e){
+   spending=false;
+   // Restore the entire pre-transaction profile, including absence of a first
+   // receipt. Otherwise a failed write leaves a phantom successful receipt.
+   for(const k of Object.keys(p))if(!Object.hasOwn(snapshot,k))delete p[k];
+   Object.assign(p,snapshot);throw e
+  }
  }
  function api(p,route,b){
   tick();

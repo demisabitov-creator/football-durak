@@ -1041,6 +1041,24 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #realLeague .rl-score{background:linear-gradient(110deg,#b92837,#22232b 40%,#14161c 62%,#8d1726);border-top:1px solid #e4a95c;border-bottom:1px solid #e4a95c;color:#fff1c8}
 #realLeague .rl-turn{color:#ffe1a0}
 #realLeague .rl-actions button:not(.rl-card){border-bottom:2px solid #b62d3a}
+/* Shared club identity in the online league. */
+#realLeague .rl-club-label{display:flex;align-items:center;gap:8px;min-width:0}
+#realLeague .rl-crest{width:37px;height:37px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+#realLeague .rl-crest svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px #0009)}
+#realLeague .rl-club-text{display:flex;flex-direction:column;min-width:0;gap:2px;overflow-wrap:anywhere;line-height:1.2}
+#realLeague .rl-club-text small{color:#e0c6b6;font-size:12px}
+#realLeague .rl-club-form{display:grid;gap:9px}
+#realLeague .rl-club-form label{font-weight:700;color:#fff3dd;font-size:14px}
+#realLeague .rl-club-input{width:100%;box-sizing:border-box;background:#15161e;border:1px solid #8e5459;border-radius:5px;color:#fff;padding:12px;font:16px Rubik,system-ui,sans-serif}
+#realLeague .rl-club-hint{color:#e0c6b6;font-size:11px}
+#realLeague .rl-crest-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#realLeague .rl-crest-grid .rl-logo-option{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:77px;padding:7px 3px;background:#1e2027;border:1px solid #65464b;border-radius:5px;clip-path:none;letter-spacing:0;text-transform:none;font:600 10px/1.2 Rubik,system-ui,sans-serif;color:#f5e9dd}
+#realLeague .rl-logo-option svg{width:40px;height:40px;flex:none}
+#realLeague .rl-logo-option span{overflow-wrap:anywhere;text-align:center;white-space:normal}
+#realLeague .rl-logo-option[aria-pressed=true]{border:2px solid #ffd36d;background:#34291e;color:#ffe4a0}
+#realLeague .rl-opponent{padding:4px 8px;margin:4px 0}
+#realLeague .rl-score-clubs{display:flex;align-items:center;gap:10px;justify-content:center}
+#realLeague .rl-score-clubs .rl-crest{width:30px;height:30px}
 </style>
 <style id="coach-v7">
 #coachPicker{position:fixed;inset:0;z-index:2500;background:#09090edf;display:grid;place-items:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
@@ -2650,7 +2668,24 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
  function clockTick(){const g=state?.game;clock.textContent=g&&g.deadline&&g.phase!=='over'?Math.max(0,Math.ceil((g.deadline-Date.now()-serverOffset)/1000))+' сек':''}
  function confirmInline(text,fn){confirmAction={text,fn};render()}
  function clearConfirm(){confirmAction=null;render()}
- let previousTab=null;
+ let previousTab=null,clubDraft=null;
+ function clubBadge(parent,id){const el=add('span','','rl-crest',parent);el.innerHTML=crestArt(id);return el}
+ function clubLabel(parent,name,logo,detail=''){const row=add('div','','rl-club-label',parent);clubBadge(row,logo);const text=add('div','','rl-club-text',row);add('strong',name||'Новый клуб','',text);if(detail)add('small',detail,'',text);return row}
+ function editClub(p){clubDraft={name:p.needsClubName||/^Клуб [0-9A-F]{10}$/.test(p.name)?'':p.name,logo:CRESTS.some(c=>!c.reward&&c.id===p.logo)?p.logo:'flare'};tab='club';render()}
+ function renderClub(p){
+  if(!clubDraft)clubDraft={name:p.needsClubName?'':p.name,logo:p.logo||'flare'};
+  add('h2','МОЙ КЛУБ','px');
+  add('p','Название и эмблему увидят соперники и участники таблицы лидеров.');
+  const form=add('form','','rl-club-form');const label=add('label','Название клуба','',form);label.htmlFor='rlClubName';
+  const input=add('input','','rl-club-input',form);input.id='rlClubName';input.type='text';input.maxLength=24;input.minLength=3;input.required=true;input.placeholder='Например, Северные волки';input.autocomplete='off';input.value=clubDraft.name;input.oninput=()=>{clubDraft.name=input.value};
+  add('small','3–24 символа: буквы, цифры, пробелы, точка и дефис.','rl-club-hint',form);
+  add('label','Эмблема клуба','',form);
+  const grid=add('div','','rl-crest-grid',form);
+  for(const c of CRESTS.filter(c=>!c.reward)){const b=add('button','','rl-logo-option',grid);b.type='button';b.innerHTML=crestArt(c.id);add('span',c.name,'',b);b.setAttribute('aria-pressed',String(clubDraft.logo===c.id));b.onclick=()=>{clubDraft.logo=c.id;for(const option of grid.children)option.setAttribute('aria-pressed',String(option===b))}}
+  const submit=add('button','Сохранить клуб','rl-club-save',form);submit.type='submit';submit.disabled=busy;
+  form.onsubmit=async e=>{e.preventDefault();if(busy)return;clubDraft.name=input.value;const pending={...clubDraft};submit.disabled=true;
+   if(await send('/club',pending)){clubDraft=null;tab='home';render();notice('Клуб сохранён')}else if(!closed)submit.disabled=false};
+ }
  function render(){
   const scroll=previousTab===tab?body.scrollTop:0;previousTab=tab;
   try{clockTick();body.innerHTML='';
@@ -2658,7 +2693,7 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
   if(!auth()){add('h2','ВХОД В TELEGRAM','px');add('p','Откройте игру через Telegram-бота. В браузере личная онлайн-коллекция и рейтинговые матчи недоступны.');return}
   if(!state){add('p','Подключение к серверу…');btn('Повторить',()=>send('/state'));return}
   const p=state.profile,g=state.game;
-  add('p',p.name+' · '+p.rating+' очков · '+p.coins+' монет','rl-profile');
+  const profile=add('div','','rl-profile');clubLabel(profile,p.needsClubName||/^Клуб [0-9A-F]{10}$/.test(p.name)?'Мой клуб':p.name,p.logo,p.rating+' очков · '+p.coins+' монет');
   if(confirmAction){const c=confirmAction;add('p',c.text,'rl-prompt');const group=add('div','','rl-actions');btn('Подтвердить',()=>{confirmAction=null;c.fn()},group);btn('Отмена',clearConfirm,group);return}
   if(g&&g.phase!=='over'||state.queue)tab='match';
   if(tab==='match')return renderMatch(g);
@@ -2667,17 +2702,20 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
   btn('Колода',()=>{draft={team:p.team,coach:p.coach,cards:p.deck.slice()};tab='deck';render()},nav,tab==='deck');
   btn('Паки / альбом',()=>{results=null;tab='shop';render()},nav,tab==='shop');
   btn('Таблица',()=>{tab='leaders';send('/leaderboard')},nav,tab==='leaders');
+  btn('Мой клуб',()=>editClub(p),nav,tab==='club');
   if(tab==='home'){
+   if(p.needsClubName||/^Клуб [0-9A-F]{10}$/.test(p.name)){add('p','Придумайте название и выберите эмблему своего клуба.','rl-prompt');btn('Настроить клуб',()=>editClub(p));}
    add('h2','СЕЗОН '+p.season,'px');add('p','Победы: '+p.wins+' · Ничьи: '+p.draws+' · Поражения: '+p.losses);
    add('p','Матчи только с реальными игроками. Серверный прогресс сохраняется после каждого действия и хранится отдельно от локальной игры. Стартовый набор сервера: 30 карт и 300 монет.');
    btn('Искать соперника',()=>{tab='match';send('/queue')},body,false,'');
    if(g?.phase==='over')btn('Последний результат',()=>{tab='match';render()});
   }else if(tab==='deck')renderDeck(p);
   else if(tab==='shop')renderShop(p);
+  else if(tab==='club')renderClub(p);
   else if(tab==='leaders'){
    add('h2','ЛУЧШИЕ ИГРОКИ','px');
    if(!leaders)add('p','Загрузка…');else if(!leaders.leaders.length)add('p','В этом сезоне ещё нет завершённых рейтинговых матчей.');
-   else leaders.leaders.forEach((v,i)=>add('div',(i+1)+'. '+v.name+' — '+v.rating+' очков','rl-leader'));
+   else leaders.leaders.forEach((v,i)=>{const row=add('div','','rl-leader');clubLabel(row,(i+1)+'. '+v.name,v.logo,v.rating+' очков')});
    btn('Обновить',()=>send('/leaderboard'));
   }
   }finally{body.scrollTop=scroll||0}
@@ -2711,7 +2749,8 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
  function renderMatch(g){
   if(state.queue){add('h2','ПОИСК СОПЕРНИКА','px');add('p','Ждём реального игрока · '+state.queue.seconds+' сек');btn('Отменить поиск',()=>{tab='home';send('/cancel')});return}
   if(!g){tab='home';add('p','Поиск завершён: подходящих игроков пока нет.');btn('Вернуться в лигу',()=>render());return}
-  add('h2','РАУНД '+g.round+' · '+g.wins[0]+':'+g.wins[1],'px');add('p','Противник: '+g.rival);
+  add('h2','РАУНД '+g.round+' · '+g.wins[0]+':'+g.wins[1],'px');
+  const opponent=add('div','','rl-opponent');clubLabel(opponent,g.rival,g.rivalLogo,'Соперник');
   if(g.phase==='over'){
    add('h2',g.result==='win'?'ПОБЕДА':g.result==='loss'?'ПОРАЖЕНИЕ':'НИЧЬЯ','px');add('p','Рейтинг: '+(g.ratingDelta>0?'+':'')+(g.ratingDelta||0)+(g.scored?'':' · Матч без полной рейтинговой награды'));
    btn('В лигу',()=>{tab='home';render()});btn('Найти соперника',()=>send('/queue'));return
@@ -2724,7 +2763,7 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
    add('div',g.phase==='end'?(g.last?.winner==='me'?'РАУНД ВАШ':g.last?.winner==='op'?'РАУНД СОПЕРНИКА':'НИЧЬЯ В РАУНДЕ'):g.youTurn?'ВАШ ХОД':'ХОД СОПЕРНИКА','rl-turn');
    const field=add('div','','rl-field');
    function lane(s,r){const box=add('div','','rl-lane',field);add('span',(s===0?'Вы':'Соперник')+' · '+(r==='atk'?'Атака':'Защита')+(g.rowBoost[s][r]?' ×2':'')+' · '+g.rows[s][r].reduce((n,c)=>n+c.power,0),'rl-lane-label',box);const row=add('div','','rl-row',box);for(const c of g.rows[s][r])cardButton(c.id,null,row,false,c.power)}
-   lane(1,'def');lane(1,'atk');add('div',g.points[0]+' : '+g.points[1],'rl-score',field);lane(0,'atk');lane(0,'def');
+   lane(1,'def');lane(1,'atk');const score=add('div','','rl-score rl-score-clubs',field);clubBadge(score,state.profile.logo);add('span',g.points[0]+' : '+g.points[1],'',score);clubBadge(score,g.rivalLogo);lane(0,'atk');lane(0,'def');
    add('p','Соперник: '+g.counts[1].hand+' в руке · '+g.counts[1].deck+' в колоде · '+g.counts[1].disc+' в сбросе. Вы: '+g.counts[0].hand+' в руке · '+g.counts[0].deck+' в колоде · '+g.counts[0].disc+' в сбросе.');
    if(g.phase==='play'){
     const grid=add('div','','rl-grid');g.hand.forEach(id=>cardButton(id,()=>{chosen=chosen===id?null:id;render()},grid,chosen===id));
@@ -2747,7 +2786,7 @@ probePortraits().then(()=>{if(!$('album').hidden)drawAlbum();if(!$('dedit').hidd
   clockTick();const searching=!!state?.queue,playing=!!state?.game&&state.game.phase!=='over';
   if(!busy&&(force||((playing||searching)&&Date.now()-lastPoll>=(playing?2000:3000))))send('/state',{},true);
  }
- open.onclick=()=>{closed=false;ui.hidden=false;tab='home';confirmAction=null;notice('');render();clearInterval(timer);if(configured&&auth()){send('/state');timer=setInterval(()=>pollLeague(),500)}};
+ open.onclick=()=>{closed=false;ui.hidden=false;tab='home';clubDraft=null;confirmAction=null;notice('');render();clearInterval(timer);if(configured&&auth()){send('/state');timer=setInterval(()=>pollLeague(),500)}};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!closed)pollLeague(true)});
  $('rlClose').onclick=()=>{if(state?.queue||state?.game&&state.game.phase!=='over'){notice('Сначала отмените поиск или завершите матч.');return}closed=true;clearInterval(timer);timer=null;ui.hidden=true};
 })();

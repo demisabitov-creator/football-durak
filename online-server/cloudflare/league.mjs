@@ -1,5 +1,5 @@
 import E from '../engine.cjs';
-import {randomInt,randomUUID} from 'node:crypto';
+import {randomInt} from 'node:crypto';
 const {cards,COACHES,RULES,starter,validDeck,makeMatch,action,advance,view}=E;
 const POOL=cards.concat(COACHES.map(k=>({id:'coach-'+k,r:88,coach:k})));
 const prices=[80,150,280,650],dupes=[5,10,20,45],rarity=c=>c.r>=90?3:c.r>=88?2:c.r>=85?1:0;
@@ -7,7 +7,19 @@ const PACKS={std:{cost:100,w:[55,28,14,3],min:0},gold:{cost:250,w:[20,35,35,10],
 const seasonKey=now=>new Date(now).toISOString().slice(0,7),dayKey=now=>new Date(now).toISOString().slice(0,10);
 export class LeagueError extends Error{constructor(message,status=400){super(message);this.status=status}}
 const fail=(m,s)=>{throw new LeagueError(m,s)};
-export const routes=new Set(['/state','/queue','/cancel','/action','/deck','/pack','/purchase','/leaderboard']);
+export const routes=new Set(['/state','/queue','/cancel','/action','/deck','/pack','/purchase','/leaderboard','/club']);
+// The twelve base cosmetic crests are available to all online players.
+const CRESTS=new Set(['flare','royal','thunder','emerald','orbit','eagle','goal','comet','laurel','fortress','ice','striker']);
+const crestOf=p=>CRESTS.has(p.logo)?p.logo:'flare';
+const unnamed=p=>!p.clubNamed&&(typeof p.name!=='string'||/^Клуб [0-9A-F]{10}$/.test(p.name)||p.name==='Новый клуб');
+const clubName=p=>unnamed(p)?'Новый клуб':p.name;
+function normalizeName(raw){
+ if(typeof raw!=='string'||raw.length>100)fail('Введите название клуба');
+ const name=raw.normalize('NFKC').trim().replace(/ +/g,' ');
+ if(!/^[\p{L}\p{N}][\p{L}\p{N} .-]{1,22}[\p{L}\p{N}]$/u.test(name)||[...name].length>24)fail('Название: от 3 до 24 символов, буквы, цифры, пробел, точка или дефис');
+ if(/^Клуб [0-9A-F]{10}$/i.test(name)||name.toLowerCase()==='новый клуб')fail('Придумайте своё название клуба');
+ return name
+}
 const validId=id=>typeof id==='string'&&/^[1-9][0-9]{0,15}$/.test(id);
 const tolerance=(t,at)=>Math.min(600,75+Math.floor(Math.max(0,t-at)/10000)*75);
 export class LeagueStore{
@@ -42,11 +54,11 @@ export class LeagueStore{
   const owned=starter(),deck=[];
   for(const id of owned){const x=E.byId.get(id).x;if(deck.length>=25)break;if(x==='agent'&&deck.some(k=>E.byId.get(k).x==='agent')||x==='hero'&&deck.filter(k=>E.byId.get(k).x==='hero').length>=2)continue;deck.push(id)}
   if(!validDeck(deck,0,owned))throw Error('Invalid starter deck');
-  const p={id:uid,name:'Клуб '+randomUUID().replaceAll('-','').slice(0,10).toUpperCase(),coins:300,owned,coaches:['tac'],team:0,coach:'tac',deck,seasons:{},receipts:[]};
+  const p={id:uid,name:'Новый клуб',logo:'flare',clubNamed:false,coins:300,owned,coaches:['tac'],team:0,coach:'tac',deck,seasons:{},receipts:[]};
   this.saveProfile(p,t);return p
  }
  saveProfile(p,t){const r=this.rec(p,t);this.exec('INSERT INTO profiles(id,body,season,rating,games) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,season=excluded.season,rating=excluded.rating,games=excluded.games',p.id,JSON.stringify(p),seasonKey(t),r.rating,r.wins+r.losses+r.draws)}
- pub(p,t){return {name:p.name,coins:p.coins,owned:p.owned,coaches:p.coaches,team:p.team,coach:p.coach,deck:p.deck,season:seasonKey(t),...this.rec(p,t)}}
+ pub(p,t){return {name:clubName(p),logo:crestOf(p),needsClubName:unnamed(p),coins:p.coins,owned:p.owned,coaches:p.coaches,team:p.team,coach:p.coach,deck:p.deck,season:seasonKey(t),...this.rec(p,t)}}
  matchFor(uid){const row=this.one('SELECT m.body FROM active a JOIN matches m ON m.id=a.match_id WHERE a.uid=?',uid);return row?JSON.parse(row.body):null}
  storeMatch(m){this.exec('INSERT INTO matches(id,body,ended) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,ended=excluded.ended',m.id,JSON.stringify(m),m.ended??null)}
  queueFor(uid){return this.one('SELECT uid,at,seen,rating FROM queue WHERE uid=?',uid)}
@@ -101,7 +113,7 @@ export class LeagueStore{
    const found=this.findMatch(p,q,t);if(found){m=found;q=null}
   }
   let game=null;
-  if(m){const s=m.players.indexOf(uid);if(s<0)throw Error('Invalid match membership');game={...view(m,s),rival:this.getProfile(m.players[1-s],t).name,ratingDelta:m.ratingDelta?.[s],scored:m.scored}}
+  if(m){const s=m.players.indexOf(uid);if(s<0)throw Error('Invalid match membership');const rival=this.getProfile(m.players[1-s],t);game={...view(m,s),rival:clubName(rival),rivalLogo:crestOf(rival),ratingDelta:m.ratingDelta?.[s],scored:m.scored}}
   return {rules:RULES,profile:this.pub(p,t),queue:q?{seconds:Math.floor((t-q.at)/1000)}:null,game,now:t}
  }
  inactive(p,t){const m=this.advanceMatch(this.matchFor(p.id),t),q=this.queueFor(p.id);if(q&&q.seen>=t-40000&&q.at>=t-120000||m&&m.phase!=='over')fail('Закончите поиск или матч')}
@@ -152,10 +164,16 @@ export class LeagueStore{
      this.inactive(p,t);if(!validDeck(b.cards,b.team,p.owned)||!p.coaches.includes(b.coach))fail('Недопустимая колода');
      p.deck=b.cards.slice();p.team=b.team;p.coach=b.coach;this.saveProfile(p,t);return this.state(uid,t)
     }
+    case '/club':{
+     this.inactive(p,t);const name=normalizeName(b.name);
+     if(!CRESTS.has(b.logo))fail('Выберите доступную эмблему');
+     if(p.name!==name||p.logo!==b.logo||!p.clubNamed){p.name=name;p.logo=b.logo;p.clubNamed=true;this.saveProfile(p,t)}
+     return this.state(uid,t)
+    }
     case '/pack':case '/purchase':return this.spend(p,route,b,t);
     case '/leaderboard':{
      const k=seasonKey(t),rows=this.all('SELECT body FROM profiles WHERE season=? AND games>0 ORDER BY rating DESC,games DESC,id LIMIT 100',k);
-     return {season:k,leaders:rows.map(r=>{const p=JSON.parse(r.body);return {name:p.name,...p.seasons[k]}})}
+     return {season:k,leaders:rows.map(r=>{const p=JSON.parse(r.body);return {name:clubName(p),logo:crestOf(p),...p.seasons[k]}})}
     }
    }
   });

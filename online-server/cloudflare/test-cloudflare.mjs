@@ -42,11 +42,24 @@ try{
  await request(1,'/state',{},403,null,'https://evil.example');
  assert.equal(sql.prepare('SELECT count(*) n FROM profiles').get().n,0);
  let a=await request(1,'/state'),b=await request(2,'/state');assert.equal(a.profile.coins,300);assert.equal(a.profile.deck.length,25);assert(!JSON.stringify(a).includes('PRIVATE NAME'));assert(E.validDeck(a.profile.deck,0,a.profile.owned));
+ // Legacy profile migration is display-only until the user actually chooses their club.
+ const legacy=JSON.parse(sql.prepare('SELECT body FROM profiles WHERE id=?').get('1').body);
+ legacy.name='Клуб 457D76875E';delete legacy.clubNamed;delete legacy.logo;
+ sql.prepare('UPDATE profiles SET body=? WHERE id=?').run(JSON.stringify(legacy),'1');
+ a=await request(1,'/state');assert.equal(a.profile.name,'Новый клуб');assert.equal(a.profile.needsClubName,true);assert.equal(a.profile.logo,'flare');
+ await request(1,'/club',{name:'<script>alert(1)</script>',logo:'flare'},400);
+ await request(1,'/club',{name:'Красный стадион',logo:'season-solar'},400);
+ await request(1,'/club',{name:'A',logo:'flare'},400);
+ await request(1,'/club',{name:'x'.repeat(25),logo:'flare'},400);
+ a=await request(1,'/club',{name:'  Северные   волки  ',logo:'ice',coins:999999,uid:'2'});
+ assert.equal(a.profile.name,'Северные волки');assert.equal(a.profile.logo,'ice');assert.equal(a.profile.needsClubName,false);assert.equal(a.profile.coins,300);assert.equal(a.profile.rating,935);assert.deepEqual(a.profile.deck,legacy.deck);assert.deepEqual(a.profile.owned,legacy.owned);
+ b=await request(2,'/club',{name:'Red Lions FC',logo:'royal'});assert.equal(b.profile.name,'Red Lions FC');
  const op=randomUUID();let p=await request(1,'/pack',{kind:'std',request:op});assert.equal(p.items.length,5);const coins=p.profile.coins;
  p=await request(1,'/pack',{kind:'std',request:op});assert.equal(p.profile.coins,coins);
  await request(1,'/pack',{kind:'gold',request:op},400);
  await request(1,'/deck',{cards:Array(25).fill(a.profile.deck[0]),team:0,coach:'tac'},400);
  assert((await request(1,'/queue')).queue);b=await request(2,'/queue');assert(b.game);a=await request(1,'/state');assert.equal(a.game.id,b.game.id);
+ assert.equal(a.game.rival,'Red Lions FC');assert.equal(a.game.rivalLogo,'royal');assert.equal(b.game.rival,'Северные волки');assert.equal(b.game.rivalLogo,'ice');await request(1,'/club',{name:'New name',logo:'goal'},400);
  assert(!a.game.rival.includes('PRIVATE'));assert(!Object.hasOwn(a.game,'deck'));assert(!Object.hasOwn(a.game,'players'));
  // Durable restart mid-match, then use both clients to finish a real rules simulation.
  const match=a.game.id;sql.close();start();
@@ -64,8 +77,8 @@ try{
  }
  a=await request(1,'/state');b=await request(2,'/state');assert.equal(a.game.phase,'over');assert.equal(b.game.phase,'over');assert(a.game.scored);assert(b.game.scored);
  const finalA=a.profile.coins,finalB=b.profile.coins;assert(finalA>coins&&finalB>300);
- const leaders=await request(1,'/leaderboard');assert.equal(leaders.leaders.length,2);assert(!JSON.stringify(leaders).includes('PRIVATE'));
- sql.close();start();a=await request(1,'/state');b=await request(2,'/state');assert.equal(a.profile.coins,finalA);assert.equal(b.profile.coins,finalB);
+ const leaders=await request(1,'/leaderboard');assert.equal(leaders.leaders.length,2);assert(leaders.leaders.some(x=>x.name==='Северные волки'&&x.logo==='ice'));assert(leaders.leaders.some(x=>x.name==='Red Lions FC'&&x.logo==='royal'));assert(!JSON.stringify(leaders).includes('PRIVATE'));
+ sql.close();start();a=await request(1,'/state');b=await request(2,'/state');assert.equal(a.profile.coins,finalA);assert.equal(b.profile.coins,finalB);assert.equal(a.profile.name,'Северные волки');assert.equal(a.profile.logo,'ice');
  // Queue cancellation and stale expiry.
  await request(3,'/queue');now+=121000;assert.equal((await request(3,'/state')).queue,null);
  assert((await request(3,'/queue')).queue);assert.equal((await request(3,'/cancel')).queue,null);

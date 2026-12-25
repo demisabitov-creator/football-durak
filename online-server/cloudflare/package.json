@@ -1,0 +1,8 @@
+{
+  "name": "football-card-league-worker",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {"deploy": "wrangler deploy", "test": "node test-cloudflare.mjs"},
+  "devDependencies": {"wrangler": "^4.68.0"},
+  "engines": {"node": ">=22"}
+}

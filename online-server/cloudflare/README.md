@@ -1,0 +1,7 @@
+# Football league on Cloudflare Workers
+A SQLite-backed Durable Object stores each profile, queue entry and match in indexed rows, with profile and match updates and settlement in one synchronous transaction. No instance-memory dependency for match state; expired turns are resolved against saved deadlines on the next authenticated request. No raw initData or user name is stored. The Node server is still available separately.
+- Deploy from this directory using `npx wrangler deploy`. Set `TELEGRAM_BOT_ID` as a public numeric runtime variable (not the token), and verify HTTPS `/health`.
+- The Worker accepts only signed Telegram production initData for that bot, and only the football game's exact GitHub Pages origin. HTTPS only. All deck, pack, and match operations are validated by the server.
+- Run `npm test` with Node 24, and `npm test` in the parent directory for the original engine tests. The SQLite test uses isolated synthetic Ed25519 signatures, never real user records.
+- Free-tier pilot: a single regional SQLite object deliberately serializes match settlement. Polling is limited to active queue/match. For larger traffic, evaluate quotas and shard the league before scaling. There is no automatic paid-plan upgrade.
+- Server collection, rating and coins are separate from device-local saves. A new player receives the existing server starter selection and 300 server coins; unverified local inventory is not promoted into ranked play.

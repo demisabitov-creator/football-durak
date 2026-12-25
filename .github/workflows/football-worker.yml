@@ -1,0 +1,38 @@
+name: Football league deploy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'online-server/cloudflare/**'
+      - 'online-server/engine.cjs'
+      - 'online-server/catalogue.json'
+permissions:
+  contents: read
+concurrency:
+  group: football-card-league-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: online-server/cloudflare
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install deployment tools
+        run: npm install --no-audit --no-fund
+      - name: Run server and authentication tests
+        run: npm test
+      - name: Deploy only football-card-league
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.FOOTBALL_WORKER_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '97a2c5a0e9df75ecb3d0ce2a9ef6c6cb'

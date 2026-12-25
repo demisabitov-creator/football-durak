@@ -2,11 +2,30 @@
   "name": "football-card-league",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "workers_dev": true,
   "durable_objects": {
-    "bindings": [{"name": "LEAGUE", "class_name": "FootballLeague"}]
+    "bindings": [
+      {
+        "name": "LEAGUE",
+        "class_name": "FootballLeague"
+      }
+    ]
   },
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["FootballLeague"]}],
-  "observability": {"enabled": false}
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "FootballLeague"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "TELEGRAM_BOT_ID": "9036742940"
+  }
 }

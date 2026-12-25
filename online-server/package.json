@@ -3,6 +3,6 @@
   "private": true,
   "version": "1.0.0",
   "description": "Authenticated authoritative Telegram football card league",
-  "scripts": {"start": "node server.cjs", "test": "node test.cjs"},
+  "scripts": {"start": "node server.cjs", "test": "node test.cjs && node test-coaches.cjs"},
   "engines": {"node": ">=20"}
 }

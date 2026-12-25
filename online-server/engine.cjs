@@ -2,8 +2,8 @@
 const {randomInt,randomUUID}=require('node:crypto');
 const cards=require('./catalogue.json');
 const byId=new Map(cards.map(c=>[c.id,c]));
-const COACHES=['tac','att','sel','def'], ROWS=['atk','def'];
-const RULES=6, SIZE=25, TURN=30000, MULL=25000, ROUND=3200;
+const COACHES=['tac','att','sel','def','ctr'], ROWS=['atk','def'];
+const RULES=7, SIZE=25, TURN=30000, MULL=25000, ROUND=3200;
 const other=s=>s===0?1:0;
 const fail=msg=>{throw new Error(msg)};
 function shuffle(list){let a=list.slice();for(let i=a.length-1;i>0;i--){let j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -13,7 +13,7 @@ function validDeck(ids,team,owned){
 }
 function makeMatch(users,now){
  const cfg=users.map(u=>({team:u.team,coach:u.coach})),deck=users.map(u=>shuffle(u.deck));
- const m={id:randomUUID(),players:users.map(u=>u.id),cfg,deck,hand:deck.map(d=>d.splice(0,11)),disc:[[],[]],rows:[{atk:[],def:[]},{atk:[],def:[]}],coachUsed:[false,false],coachBoost:[null,null],rowBoost:[{atk:false,def:false},{atk:false,def:false}],round:1,wins:[0,0],first:randomInt(2),turn:null,passed:[false,false],ready:[false,false],phase:'mull',deadline:now+MULL,seq:0,last:null,actions:[0,0],plays:[0,0],timeouts:[0,0],forfeit:null};
+ const m={id:randomUUID(),players:users.map(u=>u.id),cfg,deck,hand:deck.map(d=>d.splice(0,11)),disc:[[],[]],rows:[{atk:[],def:[]},{atk:[],def:[]}],coachUsed:[false,false],coachBlocked:[false,false],coachBoost:[null,null],rowBoost:[{atk:false,def:false},{atk:false,def:false}],round:1,wins:[0,0],first:randomInt(2),turn:null,passed:[false,false],ready:[false,false],phase:'mull',deadline:now+MULL,seq:0,last:null,actions:[0,0],plays:[0,0],timeouts:[0,0],forfeit:null};
  return m;
 }
 function power(m,s,r){
@@ -44,10 +44,10 @@ function canPlace(m,s,id,r,tid){
  if(c.x==='recall')return !!recall(m,s,r,tid);
  return lane.length<6&&!(c.x==='cap'&&lane.some(d=>byId.get(d.id).x==='cap'));
 }
-function recover(m,s){return m.disc[s].filter(id=>!byId.get(id).x).sort((a,b)=>byId.get(b).p-byId.get(a).p||a.localeCompare(b))[0]}
+function recover(m,s){return m.disc[s].filter(id=>byId.has(id)&&!byId.get(id).x).sort((a,b)=>byId.get(b).p-byId.get(a).p||a.localeCompare(b))}
 function canCoach(m,s){
- if(m.phase!=='play'||m.turn!==s||m.passed[s]||m.coachUsed[s])return false;
- const k=m.cfg[s].coach;if(k==='tac')return m.deck[s].length>0&&m.hand[s].length<m.hand[other(s)].length;if(k==='sel')return !!recover(m,s);
+ if(m.phase!=='play'||m.turn!==s||m.passed[s]||m.coachUsed[s]||m.coachBlocked?.[s])return false;
+ const k=m.cfg[s].coach;if(k==='tac')return m.deck[s].length>0&&m.hand[s].length<m.hand[other(s)].length;if(k==='sel')return recover(m,s).length>0;if(k==='ctr')return !m.coachUsed[other(s)]&&!m.coachBlocked?.[other(s)];
  const r=k==='att'?'atk':'def';return m.rows[s][r].some(d=>!byId.get(d.id).x)||m.hand[s].some(id=>{const c=byId.get(id);return !c.x&&(c.row===r||c.row==='any')});
 }
 function finishRound(m,now){
@@ -78,8 +78,11 @@ function action(m,s,a,now){
  if(m.phase!=='play'||m.turn!==s||m.passed[s])fail('Сейчас не ваш ход');
  if(a.kind==='coach'){
   if(!canCoach(m,s))fail('Тренер недоступен');
-  m.coachUsed[s]=true;const k=m.cfg[s].coach;
-  if(k==='tac')draw(m,s);else if(k==='sel'){let id=recover(m,s);m.disc[s].splice(m.disc[s].indexOf(id),1);m.hand[s].push(id)}
+  const k=m.cfg[s].coach;
+  if(k==='sel'&&!recover(m,s).includes(a.target))fail('Выберите обычную карту из своего сброса');
+  m.coachUsed[s]=true;
+  if(k==='tac')draw(m,s);else if(k==='sel'){const id=a.target;m.disc[s].splice(m.disc[s].indexOf(id),1);m.hand[s].push(id)}
+  else if(k==='ctr'){m.coachBlocked=m.coachBlocked||[false,false];m.coachBlocked[other(s)]=true}
   else m.coachBoost[s]=k==='att'?'atk':'def';
  }else if(a.kind==='play'){
   if(!canPlace(m,s,a.id,a.row,a.target))fail('Карту нельзя сыграть сюда');
@@ -104,6 +107,6 @@ function legalMoves(m,s,id){
 function view(m,s){
  const o=other(s),order=[s,o];
  // Only own cards are returned; no deck order or rival hand leaks even at match completion.
- return {id:m.id,seq:m.seq,phase:m.phase,round:m.round,deadline:m.deadline,youTurn:m.turn===s,ready:m.ready[s],opReady:m.ready[o],hand:m.hand[s],counts:order.map(i=>({hand:m.hand[i].length,deck:m.deck[i].length,disc:m.disc[i].length})),rows:order.map(i=>Object.fromEntries(ROWS.map(r=>[r,m.rows[i][r].map((c,j)=>({id:c.id,power:power(m,i,r)[j],isYour:c.owner===s}))]))),points:order.map(i=>total(m,i)),wins:order.map(i=>m.wins[i]),coach:m.cfg[s].coach,coachUsed:m.coachUsed[s],canCoach:canCoach(m,s),rowBoost:order.map(i=>m.rowBoost[i]),legal:Object.fromEntries(m.hand[s].map(id=>[id,legalMoves(m,s,id)])),last:m.last&&{winner:m.last.winner===null?'tie':m.last.winner===s?'me':'op',reward:m.last.reward},result:m.phase==='over'?(m.forfeit!==null?(m.forfeit===s?'loss':'win'):m.wins[s]>m.wins[o]?'win':m.wins[s]<m.wins[o]?'loss':'draw'):null};
+ return {id:m.id,seq:m.seq,phase:m.phase,round:m.round,deadline:m.deadline,youTurn:m.turn===s,ready:m.ready[s],opReady:m.ready[o],hand:m.hand[s],counts:order.map(i=>({hand:m.hand[i].length,deck:m.deck[i].length,disc:m.disc[i].length})),rows:order.map(i=>Object.fromEntries(ROWS.map(r=>[r,m.rows[i][r].map((c,j)=>({id:c.id,power:power(m,i,r)[j],isYour:c.owner===s}))]))),points:order.map(i=>total(m,i)),wins:order.map(i=>m.wins[i]),coach:m.cfg[s].coach,coachUsed:m.coachUsed[s],coachBlocked:!!m.coachBlocked?.[s],canCoach:canCoach(m,s),coachTargets:m.cfg[s].coach==='sel'&&canCoach(m,s)?recover(m,s):[],opCoach:m.cfg[o].coach,opCoachUsed:m.coachUsed[o],opCoachBlocked:!!m.coachBlocked?.[o],rowBoost:order.map(i=>m.rowBoost[i]),legal:Object.fromEntries(m.hand[s].map(id=>[id,legalMoves(m,s,id)])),last:m.last&&{winner:m.last.winner===null?'tie':m.last.winner===s?'me':'op',reward:m.last.reward},result:m.phase==='over'?(m.forfeit!==null?(m.forfeit===s?'loss':'win'):m.wins[s]>m.wins[o]?'win':m.wins[s]<m.wins[o]?'loss':'draw'):null};
 }
 module.exports={cards,byId,COACHES,RULES,SIZE,starter,validDeck,makeMatch,action,advance,view,shuffle,power,total,canPlace,canCoach};
